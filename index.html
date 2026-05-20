@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>DRE — Fábrica</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
 :root {
   --bg:#f0ebe3;--surface:#faf7f3;--surface2:#e8dfd4;--border:#d4c5b0;
@@ -16,7 +16,7 @@
   --dark-row:#2a1a0a;--dark-text:#f0ebe3;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
-body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;font-size:14px;line-height:1.5;}
 
 header{background:var(--accent);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:100;box-shadow:0 3px 18px rgba(44,18,4,.28);}
 .logo{display:flex;align-items:center;gap:10px;}
@@ -24,7 +24,7 @@ header{background:var(--accent);padding:14px 28px;display:flex;align-items:cente
 .logo h1{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.3px;}
 .logo p{font-size:11px;color:rgba(255,255,255,.5);margin-top:1px;}
 .header-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
-.btn{padding:8px 16px;border-radius:9px;border:none;cursor:pointer;font-size:12px;font-weight:700;font-family:'Syne',sans-serif;transition:all .18s;display:inline-flex;align-items:center;gap:6px;}
+.btn{padding:8px 16px;border-radius:9px;border:none;cursor:pointer;font-size:12px;font-weight:700;font-family:'Inter',sans-serif;transition:all .18s;display:inline-flex;align-items:center;gap:6px;}
 .btn-white{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);}
 .btn-white:hover{background:rgba(255,255,255,.24);}
 .btn-solid{background:#fff;color:var(--accent);}
@@ -40,9 +40,9 @@ main{max-width:1300px;margin:0 auto;padding:24px;}
 
 .period-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px;}
 .period-bar label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
-.period-bar select,.period-bar input{padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;outline:none;}
+.period-bar select,.period-bar input{padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Inter',sans-serif;font-size:13px;outline:none;}
 .period-bar select:focus,.period-bar input:focus{border-color:var(--accent2);}
-.refresh-btn{padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;}
+.refresh-btn{padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Inter',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;}
 .refresh-btn:hover{border-color:var(--accent);color:var(--accent);}
 
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;}
@@ -67,14 +67,14 @@ table.dre thead tr{background:var(--surface2);}
 table.dre thead th{padding:10px 14px;text-align:right;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;border-bottom:2px solid var(--border);white-space:nowrap;}
 table.dre thead th:first-child{text-align:left;min-width:230px;}
 table.dre tbody td{padding:8px 14px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;}
-table.dre tbody td:first-child{text-align:left;font-family:'Syne',sans-serif;font-size:12px;font-weight:500;}
+table.dre tbody td:first-child{text-align:left;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;}
 table.dre tbody tr:hover td{background:rgba(92,61,30,.04);}
 table.dre tbody tr:last-child td{border-bottom:none;}
 
-tr.row-sep td{background:var(--surface2)!important;color:var(--accent)!important;font-family:'Syne',sans-serif!important;font-weight:800!important;font-size:10px!important;letter-spacing:1.1px;text-transform:uppercase;padding:6px 14px!important;}
-tr.row-total td{background:#e2d8cc!important;font-weight:700;font-family:'Syne',sans-serif!important;border-top:2px solid var(--border);font-size:13px!important;}
-tr.row-subtotal td{background:#ede5da!important;font-weight:600;font-family:'Syne',sans-serif!important;border-top:1px solid var(--border);}
-tr.row-result td{background:var(--dark-row)!important;color:var(--dark-text)!important;font-weight:800!important;font-family:'Syne',sans-serif!important;border-top:3px solid var(--accent);font-size:14px!important;}
+tr.row-sep td{background:var(--surface2)!important;color:var(--accent)!important;font-family:'Inter',sans-serif!important;font-weight:800!important;font-size:10px!important;letter-spacing:1.1px;text-transform:uppercase;padding:6px 14px!important;}
+tr.row-total td{background:#e2d8cc!important;font-weight:700;font-family:'Inter',sans-serif!important;border-top:2px solid var(--border);font-size:13px!important;}
+tr.row-subtotal td{background:#ede5da!important;font-weight:600;font-family:'Inter',sans-serif!important;border-top:1px solid var(--border);}
+tr.row-result td{background:var(--dark-row)!important;color:var(--dark-text)!important;font-weight:800!important;font-family:'Inter',sans-serif!important;border-top:3px solid var(--accent);font-size:14px!important;}
 tr.row-result td:first-child{color:var(--dark-text)!important;}
 tr.row-result .pos{color:#7fe878!important;}
 tr.row-result .neg{color:#f08070!important;}
@@ -89,7 +89,7 @@ tr.row-editable td:first-child::before{content:'✎ ';font-size:10px;color:var(-
 td.cell-edit{padding:4px 10px!important;}
 td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
 
-.add-row-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .18s;margin-top:4px;}
+.add-row-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-family:'Inter',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .18s;margin-top:4px;}
 .add-row-btn:hover{border-color:var(--accent);color:var(--accent);}
 .del-btn{background:none;border:none;color:var(--border);cursor:pointer;font-size:11px;padding:0 3px;margin-right:3px;transition:color .15s;}
 .del-btn:hover{color:var(--red);}
@@ -99,7 +99,7 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
 .src-manual{background:var(--warn-bg);color:var(--warn);border-color:rgba(154,96,16,.25);}
 
 .error-banner{background:var(--red-bg);border:1px solid rgba(146,43,30,.3);border-radius:10px;padding:10px 16px;margin-bottom:16px;font-size:12px;color:var(--red);display:none;}
-.loading-overlay{position:fixed;inset:0;background:rgba(44,18,4,.45);z-index:500;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;display:none;}
+.loading-overlay{position:fixed;inset:0;background:rgba(44,18,4,.45);z-index:500;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;display:none;}
 .loading-card{background:var(--surface);border-radius:14px;padding:28px 36px;text-align:center;border:1px solid var(--border);}
 .loading-card p{font-size:14px;font-weight:700;margin-top:12px;color:var(--accent);}
 .loading-card small{font-size:11px;color:var(--muted);}
@@ -109,7 +109,7 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
 .chart-wrap-outer{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:20px 22px;margin-bottom:28px;}
 .chart-inner{position:relative;height:260px;}
 
-.toast{position:fixed;top:16px;right:16px;z-index:999;padding:11px 17px;border-radius:11px;font-size:12px;font-weight:700;font-family:'Syne',sans-serif;display:flex;align-items:center;gap:7px;box-shadow:0 6px 24px rgba(44,18,4,.18);animation:slideIn .3s ease;}
+.toast{position:fixed;top:16px;right:16px;z-index:999;padding:11px 17px;border-radius:11px;font-size:12px;font-weight:700;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:7px;box-shadow:0 6px 24px rgba(44,18,4,.18);animation:slideIn .3s ease;}
 .toast.ok{background:var(--green-bg);border:1px solid rgba(58,107,51,.3);color:var(--green);}
 .toast.err{background:var(--red-bg);border:1px solid rgba(146,43,30,.3);color:var(--red);}
 @keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
@@ -264,30 +264,30 @@ function getPeriod(){
 
 /* ════════════════════════════════════════════
    CARREGAR VENDAS (Yeez — Cobrança)
-   Receita Bruta = soma de valor_total das NFs criadas no período
+   Regime de competência: receita reconhecida pela data_venda
    ════════════════════════════════════════════ */
 async function loadVendas(ini, fim){
   setStatus('lblVendas','dotVendas','loading','Carregando...');
   try {
-    const url = `${SB_VENDAS_URL}/rest/v1/cobrancas?select=valor_total,parcelas,status&created_at=gte.${ini}T00:00:00&created_at=lte.${fim}T23:59:59`;
+    /* Filtra direto pelo campo data_venda no banco — eficiente e correto */
+    const url = `${SB_VENDAS_URL}/rest/v1/cobrancas?select=valor_total,parcelas,status,data_venda&data_venda=gte.${ini}&data_venda=lte.${fim}&status=neq.Cancelado`;
     const res = await fetch(url, {
       headers: { 'apikey': SB_VENDAS_KEY, 'Authorization': `Bearer ${SB_VENDAS_KEY}`, 'Accept': 'application/json' }
     });
     if(!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
     const data = await res.json();
 
-    let recBruta = 0, recRecebida = 0;
+    let receitaBruta = 0, receitaRecebida = 0;
     (data||[]).forEach(nf => {
-      if(nf.status === 'Cancelado') return;
-      recBruta += Number(nf.valor_total||0);
+      /* Receita Bruta = valor total da NF cuja venda ocorreu no mês */
+      receitaBruta += Number(nf.valor_total || 0);
+      /* Recebido = soma dos valores_recebido nas parcelas */
       const parcelas = typeof nf.parcelas === 'string' ? JSON.parse(nf.parcelas||'[]') : (nf.parcelas||[]);
-      parcelas.forEach(p => {
-        if(p.pago) recRecebida += Number(p.valor_recebido||0);
-      });
+      parcelas.forEach(p => { receitaRecebida += Number(p.valor_recebido || 0); });
     });
 
-    dreData.receitaBruta    = recBruta;
-    dreData.receitaRecebida = recRecebida;
+    dreData.receitaBruta    = receitaBruta;
+    dreData.receitaRecebida = receitaRecebida;
     setStatus('lblVendas','dotVendas','ok','Yeez ✓');
     return true;
   } catch(err){
@@ -430,7 +430,7 @@ function renderDRE(){
       return rows.push(`<tr class="row-editable">
         <td>
           <button class="del-btn" onclick="delDespesa('${id}')" title="Excluir">✕</button>
-          <input style="background:transparent;border:none;font-family:'Syne',sans-serif;font-size:12px;font-weight:500;color:var(--text);outline:none;width:calc(100% - 36px);"
+          <input style="background:transparent;border:none;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;color:var(--text);outline:none;width:calc(100% - 36px);"
             value="${label}" onblur="updateDespesa('${id}','label',this.value)">
         </td>
         <td style="text-align:center;">${badge}</td>
@@ -465,9 +465,9 @@ function renderDRE(){
   };
 
   mkSep('RECEITAS');
-  mkLine('Receita Bruta de Vendas', rb, 'auto', false, null);
-  if(rb>0 && dreData.receitaRecebida>0 && dreData.receitaRecebida!==rb){
-    mkLine(`↳ Efetivamente recebido (${fmtPct(dreData.receitaRecebida,rb)})`, dreData.receitaRecebida, 'auto', false, null, false);
+  mkLine('Receita Bruta de Vendas (competência — data da venda)', rb, 'auto', false, null);
+  if(rb>0){
+    mkLine(`↳ Recebido no período`, dreData.receitaRecebida, 'auto', false, null, false);
   }
   /* Deduções — impostos sobre venda */
   dreData.despesas.filter(d=>d.grupo==='fiscal').forEach(d => {
@@ -561,11 +561,11 @@ async function buildMonthlyHistory(){
     const fim = `${y}-${String(m+1).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
 
     let rb=0, cmv=0;
-    /* Vendas */
-    const rV = await fetch(`${SB_VENDAS_URL}/rest/v1/cobrancas?select=valor_total,status&created_at=gte.${ini}T00:00:00&created_at=lte.${fim}T23:59:59`, {
+    /* Vendas — regime de competência pela data_venda */
+    const rV = await fetch(`${SB_VENDAS_URL}/rest/v1/cobrancas?select=valor_total,status&data_venda=gte.${ini}&data_venda=lte.${fim}&status=neq.Cancelado`, {
       headers: { 'apikey': SB_VENDAS_KEY, 'Authorization': `Bearer ${SB_VENDAS_KEY}`, 'Accept': 'application/json' }
     });
-    if(rV.ok){ const nfs = await rV.json(); (nfs||[]).forEach(n=>{ if(n.status!=='Cancelado') rb+=Number(n.valor_total||0); }); }
+    if(rV.ok){ const nfs = await rV.json(); (nfs||[]).forEach(n=>{ rb+=Number(n.valor_total||0); }); }
     /* CMV — saídas primeiro, entradas como fallback */
     const rSa = await fetch(`${SB_ESTOQUE_URL}/rest/v1/materiaprima_saidas?select=quantidade,custo_unitario&data_saida=gte.${ini}&data_saida=lte.${fim}`, {
       headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
