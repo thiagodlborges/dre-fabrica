@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DRE — Fábrica</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:#f0ebe3;--surface:#faf7f3;--surface2:#e8dfd4;--border:#d4c5b0;
+  --accent:#5c3d1e;--accent2:#8b5e34;--text:#231508;--muted:#8c6d52;
+  --green:#3a6b33;--green-bg:rgba(58,107,51,.09);
+  --red:#922b1e;--red-bg:rgba(146,43,30,.09);
+  --warn:#9a6010;--warn-bg:rgba(154,96,16,.1);
+  --info:#1a4a7a;--info-bg:rgba(26,74,122,.09);
+  --dark-row:#2a1a0a;--dark-text:#f0ebe3;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;}
+
+header{background:var(--accent);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:100;box-shadow:0 3px 18px rgba(44,18,4,.28);}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:36px;height:36px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.logo h1{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.3px;}
+.logo p{font-size:11px;color:rgba(255,255,255,.5);margin-top:1px;}
+.header-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{padding:8px 16px;border-radius:9px;border:none;cursor:pointer;font-size:12px;font-weight:700;font-family:'Syne',sans-serif;transition:all .18s;display:inline-flex;align-items:center;gap:6px;}
+.btn-white{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);}
+.btn-white:hover{background:rgba(255,255,255,.24);}
+.btn-solid{background:#fff;color:var(--accent);}
+.btn-solid:hover{background:#f5ede3;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#888;flex-shrink:0;}
+.status-dot.ok{background:#5fb85a;}
+.status-dot.err{background:#e05a4a;}
+.status-dot.loading{background:#f0a040;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.status-label{font-size:11px;color:rgba(255,255,255,.6);}
+
+main{max-width:1300px;margin:0 auto;padding:24px;}
+
+.period-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px;}
+.period-bar label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.period-bar select,.period-bar input{padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;outline:none;}
+.period-bar select:focus,.period-bar input:focus{border-color:var(--accent2);}
+.refresh-btn{padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;}
+.refresh-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:16px 18px;}
+.kpi.k-green{border-color:rgba(58,107,51,.35);background:var(--green-bg);}
+.kpi.k-red{border-color:rgba(146,43,30,.3);background:var(--red-bg);}
+.kpi.k-warn{border-color:rgba(154,96,16,.3);background:var(--warn-bg);}
+.kpi.k-info{border-color:rgba(26,74,122,.3);background:var(--info-bg);}
+.kpi-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px;}
+.kpi-value{font-size:22px;font-weight:800;font-family:'DM Mono',monospace;}
+.kpi.k-green .kpi-value{color:var(--green);}
+.kpi.k-red .kpi-value{color:var(--red);}
+.kpi.k-warn .kpi-value{color:var(--warn);}
+.kpi.k-info .kpi-value{color:var(--info);}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:3px;font-family:'DM Mono',monospace;}
+
+.section-title{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.9px;margin-bottom:14px;padding-bottom:9px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:8px;}
+
+.dre-table-wrap{overflow-x:auto;border-radius:13px;border:1px solid var(--border);margin-bottom:28px;box-shadow:0 2px 12px rgba(44,18,4,.07);}
+table.dre{width:100%;border-collapse:collapse;font-family:'DM Mono',monospace;font-size:13px;}
+table.dre thead tr{background:var(--surface2);}
+table.dre thead th{padding:10px 14px;text-align:right;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;border-bottom:2px solid var(--border);white-space:nowrap;}
+table.dre thead th:first-child{text-align:left;min-width:230px;}
+table.dre tbody td{padding:8px 14px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;}
+table.dre tbody td:first-child{text-align:left;font-family:'Syne',sans-serif;font-size:12px;font-weight:500;}
+table.dre tbody tr:hover td{background:rgba(92,61,30,.04);}
+table.dre tbody tr:last-child td{border-bottom:none;}
+
+tr.row-sep td{background:var(--surface2)!important;color:var(--accent)!important;font-family:'Syne',sans-serif!important;font-weight:800!important;font-size:10px!important;letter-spacing:1.1px;text-transform:uppercase;padding:6px 14px!important;}
+tr.row-total td{background:#e2d8cc!important;font-weight:700;font-family:'Syne',sans-serif!important;border-top:2px solid var(--border);font-size:13px!important;}
+tr.row-subtotal td{background:#ede5da!important;font-weight:600;font-family:'Syne',sans-serif!important;border-top:1px solid var(--border);}
+tr.row-result td{background:var(--dark-row)!important;color:var(--dark-text)!important;font-weight:800!important;font-family:'Syne',sans-serif!important;border-top:3px solid var(--accent);font-size:14px!important;}
+tr.row-result td:first-child{color:var(--dark-text)!important;}
+tr.row-result .pos{color:#7fe878!important;}
+tr.row-result .neg{color:#f08070!important;}
+tr.row-editable td:first-child::before{content:'✎ ';font-size:10px;color:var(--muted);opacity:.6;}
+
+.pos{color:var(--green);}
+.neg{color:var(--red);}
+.muted-val{color:var(--muted);}
+
+.editable-input{background:transparent;border:none;color:inherit;font-family:'DM Mono',monospace;font-size:13px;text-align:right;width:100%;cursor:pointer;outline:none;}
+.editable-input:focus{background:rgba(92,61,30,.09);border-radius:4px;color:var(--accent);}
+td.cell-edit{padding:4px 10px!important;}
+td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
+
+.add-row-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .18s;margin-top:4px;}
+.add-row-btn:hover{border-color:var(--accent);color:var(--accent);}
+.del-btn{background:none;border:none;color:var(--border);cursor:pointer;font-size:11px;padding:0 3px;margin-right:3px;transition:color .15s;}
+.del-btn:hover{color:var(--red);}
+
+.source-badge{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;text-transform:uppercase;letter-spacing:.5px;border:1px solid;}
+.src-auto{background:var(--info-bg);color:var(--info);border-color:rgba(26,74,122,.25);}
+.src-manual{background:var(--warn-bg);color:var(--warn);border-color:rgba(154,96,16,.25);}
+
+.error-banner{background:var(--red-bg);border:1px solid rgba(146,43,30,.3);border-radius:10px;padding:10px 16px;margin-bottom:16px;font-size:12px;color:var(--red);display:none;}
+.loading-overlay{position:fixed;inset:0;background:rgba(44,18,4,.45);z-index:500;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;display:none;}
+.loading-card{background:var(--surface);border-radius:14px;padding:28px 36px;text-align:center;border:1px solid var(--border);}
+.loading-card p{font-size:14px;font-weight:700;margin-top:12px;color:var(--accent);}
+.loading-card small{font-size:11px;color:var(--muted);}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.chart-wrap-outer{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:20px 22px;margin-bottom:28px;}
+.chart-inner{position:relative;height:260px;}
+
+.toast{position:fixed;top:16px;right:16px;z-index:999;padding:11px 17px;border-radius:11px;font-size:12px;font-weight:700;font-family:'Syne',sans-serif;display:flex;align-items:center;gap:7px;box-shadow:0 6px 24px rgba(44,18,4,.18);animation:slideIn .3s ease;}
+.toast.ok{background:var(--green-bg);border:1px solid rgba(58,107,51,.3);color:var(--green);}
+.toast.err{background:var(--red-bg);border:1px solid rgba(146,43,30,.3);color:var(--red);}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+.nota{font-size:11px;color:var(--muted);font-style:italic;margin-top:6px;padding:8px 12px;background:rgba(92,61,30,.05);border-left:3px solid var(--border);border-radius:4px;}
+
+@media(max-width:700px){main{padding:14px;}header{padding:10px 16px;}.kpis{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <p>Carregando DRE...</p>
+    <small id="loadingMsg">Consultando bases de dados</small>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📈</div>
+    <div>
+      <h1>DRE — Fábrica</h1>
+      <p>Demonstrativo de Resultado</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <div class="status-dot" id="dotEstoque"></div>
+      <span class="status-label" id="lblEstoque">Estoque</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <div class="status-dot" id="dotVendas"></div>
+      <span class="status-label" id="lblVendas">Vendas (Yeez)</span>
+    </div>
+    <button class="btn btn-white" onclick="loadAll()">↻ Atualizar</button>
+    <button class="btn btn-solid" onclick="exportCSV()">⬇ Exportar CSV</button>
+  </div>
+</header>
+
+<main>
+  <div class="error-banner" id="errBanner"></div>
+
+  <div class="period-bar">
+    <label>Período</label>
+    <select id="selMes">
+      <option value="0">Janeiro</option><option value="1">Fevereiro</option>
+      <option value="2">Março</option><option value="3">Abril</option>
+      <option value="4">Maio</option><option value="5">Junho</option>
+      <option value="6">Julho</option><option value="7">Agosto</option>
+      <option value="8">Setembro</option><option value="9">Outubro</option>
+      <option value="10">Novembro</option><option value="11">Dezembro</option>
+    </select>
+    <select id="selAno"></select>
+    <button class="refresh-btn" onclick="loadAll()">Aplicar</button>
+    <span style="font-size:11px;color:var(--muted);margin-left:6px;" id="lastUpdate"></span>
+  </div>
+
+  <div class="kpis" id="kpiArea"></div>
+
+  <div class="section-title">📊 Evolução Mensal</div>
+  <div class="chart-wrap-outer">
+    <div class="chart-inner"><canvas id="dreChart" role="img" aria-label="Gráfico de evolução mensal do DRE">Receita Líquida, CMV e Lucro Líquido por mês.</canvas></div>
+  </div>
+
+  <div class="section-title">📋 Demonstrativo de Resultado</div>
+  <div class="dre-table-wrap">
+    <table class="dre" id="dreTable">
+      <thead><tr>
+        <th style="text-align:left">Linha</th>
+        <th>Fonte</th>
+        <th>Valor (R$)</th>
+        <th>% Receita Líquida</th>
+      </tr></thead>
+      <tbody id="dreBody"></tbody>
+    </table>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px;">
+    <button class="add-row-btn" onclick="addDespesa('operacional')">＋ Despesa Operacional</button>
+    <button class="add-row-btn" onclick="addDespesa('fiscal')">＋ Imposto / Tributo</button>
+    <button class="add-row-btn" onclick="addDespesa('pessoal')">＋ Folha / Pessoal</button>
+    <button class="add-row-btn" onclick="addDespesa('financeiro')">＋ Despesa Financeira</button>
+  </div>
+  <div class="nota">
+    💡 Linhas com ✎ são editáveis manualmente. Receita Bruta e CMV são alimentados automaticamente pelas bases do sistema de <strong>Cobranças (Yeez)</strong> e <strong>Estoque da Fábrica</strong>.
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+/* ════════════════════════════════════════════
+   CONFIGURAÇÃO — fetch nativo (sem SDK)
+   ════════════════════════════════════════════ */
+const SB_ESTOQUE_URL = "https://pbuhwpcpdcnaheaywmdv.supabase.co";
+const SB_ESTOQUE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBidWh3cGNwZGNuYWhlYXl3bWR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQzNzU1MDEsImV4cCI6MjA1OTk1MTUwMX0.djp6bkxSwbNaXRaqvUNhb4EvGnfNBrMR2WzlrJWnnLc";
+
+const SB_VENDAS_URL  = "https://gdywqnmuyxmsbpwrhfub.supabase.co";
+const SB_VENDAS_KEY  = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkeXdxbm11eXhtc2Jwd3JoZnViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwMzg2MzEsImV4cCI6MjA5MjYxNDYzMX0.1jOkHqTGnFK6ygejZ16kzPK8_MROJqNYgaYgpdD0DBk";
+
+/* chave local para armazenar despesas manuais */
+const STORE_KEY = "dre_despesas_v2";
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const MESES_S = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+function fmtBRL(v){ return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function fmtPct(v,base){ if(!base) return '—'; return (v/base*100).toFixed(1)+'%'; }
+function gid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function toast(msg,type='ok'){ const el=document.createElement('div'); el.className=`toast ${type}`; el.textContent=(type==='ok'?'✓ ':'✕ ')+msg; document.body.appendChild(el); setTimeout(()=>el.remove(),3500); }
+function setStatus(id,dotId,state,label){ document.getElementById(id).textContent=label; document.getElementById(dotId).className='status-dot '+state; }
+function showLoading(msg){ document.getElementById('loadingOverlay').style.display='flex'; document.getElementById('loadingMsg').textContent=msg||'Consultando bases de dados'; }
+function hideLoading(){ document.getElementById('loadingOverlay').style.display='none'; }
+
+/* ════════════════════════════════════════════
+   ESTADO
+   ════════════════════════════════════════════ */
+let dreData = {
+  receitaBruta: 0,       // vendas brutas do mês (Yeez)
+  receitaRecebida: 0,    // valor efetivamente recebido (pagos)
+  deducoesSimples: 0,    // impostos s/venda (Simples Nacional) — manual
+  cmvEntradas: 0,        // compras de MP do mês (Estoque)
+  cmvSaidas: 0,          // saídas de MP × custo unitário (Estoque)
+  despesas: [],          // [{id,label,grupo,valor}] — manuais editáveis
+};
+
+let chartInstance = null;
+let monthlyHistory = []; // array de 12 meses para o gráfico
+
+/* ════════════════════════════════════════════
+   PERÍODO — inicialização
+   ════════════════════════════════════════════ */
+function initPeriod(){
+  const now = new Date();
+  const selAno = document.getElementById('selAno');
+  const selMes = document.getElementById('selMes');
+  for(let y=now.getFullYear()-2; y<=now.getFullYear()+1; y++){
+    const o=document.createElement('option'); o.value=y; o.textContent=y;
+    if(y===now.getFullYear()) o.selected=true;
+    selAno.appendChild(o);
+  }
+  selMes.value = now.getMonth();
+}
+
+function getPeriod(){
+  const mes = parseInt(document.getElementById('selMes').value);
+  const ano = parseInt(document.getElementById('selAno').value);
+  const ini = `${ano}-${String(mes+1).padStart(2,'0')}-01`;
+  const lastDay = new Date(ano, mes+1, 0).getDate();
+  const fim = `${ano}-${String(mes+1).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
+  return {mes, ano, ini, fim};
+}
+
+/* ════════════════════════════════════════════
+   CARREGAR VENDAS (Yeez — Cobrança)
+   Receita Bruta = soma de valor_total das NFs criadas no período
+   ════════════════════════════════════════════ */
+async function loadVendas(ini, fim){
+  setStatus('lblVendas','dotVendas','loading','Carregando...');
+  try {
+    const url = `${SB_VENDAS_URL}/rest/v1/cobrancas?select=valor_total,parcelas,status&created_at=gte.${ini}T00:00:00&created_at=lte.${fim}T23:59:59`;
+    const res = await fetch(url, {
+      headers: { 'apikey': SB_VENDAS_KEY, 'Authorization': `Bearer ${SB_VENDAS_KEY}`, 'Accept': 'application/json' }
+    });
+    if(!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+    const data = await res.json();
+
+    let recBruta = 0, recRecebida = 0;
+    (data||[]).forEach(nf => {
+      if(nf.status === 'Cancelado') return;
+      recBruta += Number(nf.valor_total||0);
+      const parcelas = typeof nf.parcelas === 'string' ? JSON.parse(nf.parcelas||'[]') : (nf.parcelas||[]);
+      parcelas.forEach(p => {
+        if(p.pago) recRecebida += Number(p.valor_recebido||0);
+      });
+    });
+
+    dreData.receitaBruta    = recBruta;
+    dreData.receitaRecebida = recRecebida;
+    setStatus('lblVendas','dotVendas','ok','Yeez ✓');
+    return true;
+  } catch(err){
+    setStatus('lblVendas','dotVendas','err','Yeez — erro');
+    console.error('Vendas:', err.message || err);
+    return false;
+  }
+}
+
+/* ════════════════════════════════════════════
+   CARREGAR ESTOQUE (Fábrica)
+   CMV = saídas de MP × custo unitário
+   Compras MP = entradas de MP do período
+   ════════════════════════════════════════════ */
+async function loadEstoque(ini, fim){
+  setStatus('lblEstoque','dotEstoque','loading','Carregando...');
+  try {
+    /* Saídas de MP */
+    const urlSaidas = `${SB_ESTOQUE_URL}/rest/v1/materiaprima_saidas?select=quantidade,custo_unitario&data_saida=gte.${ini}&data_saida=lte.${fim}`;
+    const rS = await fetch(urlSaidas, {
+      headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
+    });
+    if(!rS.ok) throw new Error(`Saídas HTTP ${rS.status}: ${await rS.text()}`);
+    const saidas = await rS.json();
+
+    let cmvSaidas = 0;
+    (saidas||[]).forEach(s => { cmvSaidas += Number(s.quantidade||0) * Number(s.custo_unitario||0); });
+
+    /* Entradas de MP (valor_total é coluna gerada — calculamos aqui) */
+    const urlEntradas = `${SB_ESTOQUE_URL}/rest/v1/materiaprima_entradas?select=quantidade,valor_unitario&data_entrada=gte.${ini}&data_entrada=lte.${fim}`;
+    const rE = await fetch(urlEntradas, {
+      headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
+    });
+    if(!rE.ok) throw new Error(`Entradas HTTP ${rE.status}: ${await rE.text()}`);
+    const entradas = await rE.json();
+
+    let cmvEntradas = 0;
+    (entradas||[]).forEach(e => { cmvEntradas += Number(e.quantidade||0) * Number(e.valor_unitario||0); });
+
+    dreData.cmvSaidas   = cmvSaidas;
+    dreData.cmvEntradas = cmvEntradas;
+    setStatus('lblEstoque','dotEstoque','ok','Estoque ✓');
+    return true;
+  } catch(err){
+    setStatus('lblEstoque','dotEstoque','err','Estoque — erro');
+    console.error('Estoque:', err.message || err);
+    return false;
+  }
+}
+
+/* ════════════════════════════════════════════
+   DESPESAS MANUAIS — persistência local
+   ════════════════════════════════════════════ */
+function loadDespesas(ano, mes){
+  try {
+    const all = JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
+    const key = `${ano}_${mes}`;
+    dreData.despesas = all[key] || defaultDespesas();
+  } catch { dreData.despesas = defaultDespesas(); }
+}
+
+function saveDespesas(ano, mes){
+  try {
+    const all = JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
+    const key = `${ano}_${mes}`;
+    all[key] = dreData.despesas;
+    localStorage.setItem(STORE_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+function defaultDespesas(){
+  return [
+    {id:gid(),label:'Simples Nacional (alíquota sobre receita)',grupo:'fiscal',valor:0},
+    {id:gid(),label:'Folha de pagamento',grupo:'pessoal',valor:0},
+    {id:gid(),label:'Encargos sociais (FGTS, INSS etc.)',grupo:'pessoal',valor:0},
+    {id:gid(),label:'Aluguel / Espaço',grupo:'operacional',valor:0},
+    {id:gid(),label:'Energia elétrica',grupo:'operacional',valor:0},
+    {id:gid(),label:'Água e saneamento',grupo:'operacional',valor:0},
+    {id:gid(),label:'Manutenção e reparos',grupo:'operacional',valor:0},
+    {id:gid(),label:'Marketing e divulgação',grupo:'operacional',valor:0},
+    {id:gid(),label:'Fretes e logística',grupo:'operacional',valor:0},
+    {id:gid(),label:'Depreciação de equipamentos',grupo:'operacional',valor:0},
+    {id:gid(),label:'Juros e encargos financeiros',grupo:'financeiro',valor:0},
+  ];
+}
+
+function addDespesa(grupo){
+  const nomes = {operacional:'Nova despesa operacional',fiscal:'Novo imposto',pessoal:'Nova rubrica pessoal',financeiro:'Nova despesa financeira'};
+  dreData.despesas.push({id:gid(),label:nomes[grupo]||'Nova despesa',grupo,valor:0});
+  const {mes,ano} = getPeriod();
+  saveDespesas(ano, mes);
+  renderDRE();
+}
+
+function delDespesa(id){
+  dreData.despesas = dreData.despesas.filter(d=>d.id!==id);
+  const {mes,ano} = getPeriod();
+  saveDespesas(ano, mes);
+  renderDRE();
+}
+
+function updateDespesa(id, field, val){
+  const d = dreData.despesas.find(x=>x.id===id); if(!d) return;
+  if(field==='valor') d.valor = parseFloat(String(val).replace(/[^\d,.-]/g,'').replace(',','.')) || 0;
+  if(field==='label') d.label = val;
+  const {mes,ano} = getPeriod();
+  saveDespesas(ano, mes);
+  renderDRE();
+}
+
+/* ════════════════════════════════════════════
+   RENDER — TABELA DRE
+   ════════════════════════════════════════════ */
+function renderDRE(){
+  const tb = document.getElementById('dreBody');
+  const rb = dreData.receitaBruta;
+  /* Receita Líquida = Bruta − deduções fiscais */
+  const deducoesFiscais = dreData.despesas.filter(d=>d.grupo==='fiscal').reduce((s,d)=>s+d.valor,0);
+  const rl = Math.max(0, rb - deducoesFiscais);
+  /* CMV — usa saídas de MP se houver, senão entradas */
+  const cmv = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
+  const lucroBruto = rl - cmv;
+  /* Despesas operacionais */
+  const desp = dreData.despesas.filter(d=>d.grupo==='operacional').reduce((s,d)=>s+d.valor,0);
+  const despPessoal = dreData.despesas.filter(d=>d.grupo==='pessoal').reduce((s,d)=>s+d.valor,0);
+  const despFin = dreData.despesas.filter(d=>d.grupo==='financeiro').reduce((s,d)=>s+d.valor,0);
+  const totalDespOp = desp + despPessoal;
+  const ebitda = lucroBruto - totalDespOp;
+  const lucroLiq = ebitda - despFin;
+
+  const rows = [];
+  const mkSep = (label) => rows.push(`<tr class="row-sep"><td colspan="4">▸ ${label}</td></tr>`);
+  const mkLine = (label, valor, src, edit, id, showPct=true) => {
+    const pct = showPct && rl ? fmtPct(valor, rl) : (showPct ? '—' : '');
+    const valCls = valor < 0 ? 'neg' : valor > 0 ? '' : 'muted-val';
+    const badge = src==='auto'
+      ? `<span class="source-badge src-auto">⚡ auto</span>`
+      : `<span class="source-badge src-manual">✎ manual</span>`;
+    if(edit && id){
+      return rows.push(`<tr class="row-editable">
+        <td>
+          <button class="del-btn" onclick="delDespesa('${id}')" title="Excluir">✕</button>
+          <input style="background:transparent;border:none;font-family:'Syne',sans-serif;font-size:12px;font-weight:500;color:var(--text);outline:none;width:calc(100% - 36px);"
+            value="${label}" onblur="updateDespesa('${id}','label',this.value)">
+        </td>
+        <td style="text-align:center;">${badge}</td>
+        <td class="cell-edit"><input class="editable-input ${valCls}" value="${valor||''}" placeholder="0,00"
+          onblur="updateDespesa('${id}','valor',this.value)" onfocus="this.select()"></td>
+        <td class="${pct==='—'?'muted-val':''}">${pct}</td>
+      </tr>`);
+    }
+    return rows.push(`<tr>
+      <td>${label}</td>
+      <td style="text-align:center;">${badge}</td>
+      <td class="${valCls}">${fmtBRL(valor)}</td>
+      <td class="${pct==='—'?'muted-val':''}">${pct}</td>
+    </tr>`);
+  };
+  const mkTotal = (label, valor, cls='row-total') => {
+    const pct = rl ? fmtPct(valor, rl) : '—';
+    const valCls = valor < 0 ? 'neg' : valor > 0 ? '' : 'muted-val';
+    rows.push(`<tr class="${cls}">
+      <td>${label}</td><td></td>
+      <td class="${valCls}">${fmtBRL(valor)}</td>
+      <td class="${pct==='—'?'muted-val':''}">${pct}</td>
+    </tr>`);
+  };
+  const mkResult = (label, valor) => {
+    const valCls = valor < 0 ? 'neg' : 'pos';
+    rows.push(`<tr class="row-result">
+      <td>${label}</td><td></td>
+      <td class="${valCls}">${fmtBRL(valor)}</td>
+      <td class="${valCls}">${rl ? fmtPct(valor,rl) : '—'}</td>
+    </tr>`);
+  };
+
+  mkSep('RECEITAS');
+  mkLine('Receita Bruta de Vendas', rb, 'auto', false, null);
+  if(rb>0 && dreData.receitaRecebida>0 && dreData.receitaRecebida!==rb){
+    mkLine(`↳ Efetivamente recebido (${fmtPct(dreData.receitaRecebida,rb)})`, dreData.receitaRecebida, 'auto', false, null, false);
+  }
+  /* Deduções — impostos sobre venda */
+  dreData.despesas.filter(d=>d.grupo==='fiscal').forEach(d => {
+    mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
+  });
+  mkTotal('(=) RECEITA LÍQUIDA', rl);
+
+  mkSep('CUSTO DOS PRODUTOS VENDIDOS (CMV)');
+  if(dreData.cmvSaidas > 0){
+    mkLine('(-) Saídas de MP × custo unitário (FIFO)', dreData.cmvSaidas, 'auto', false, null);
+  }
+  if(dreData.cmvEntradas > 0){
+    mkLine(`(-) Compras de MP no período${dreData.cmvSaidas>0?' (referência)':''}`, dreData.cmvEntradas, 'auto', false, null);
+  }
+  if(!dreData.cmvSaidas && !dreData.cmvEntradas){
+    mkLine('(-) CMV (nenhuma movimentação registrada)', 0, 'auto', false, null);
+  }
+  mkTotal('(=) LUCRO BRUTO', lucroBruto, lucroBruto < 0 ? 'row-total' : 'row-total');
+
+  mkSep('DESPESAS OPERACIONAIS');
+  mkLine('(-) Simples Nacional / Tributos (ver deduções acima)', 0, 'auto', false, null, false);
+  dreData.despesas.filter(d=>d.grupo==='pessoal').forEach(d => {
+    mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
+  });
+  dreData.despesas.filter(d=>d.grupo==='operacional').forEach(d => {
+    mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
+  });
+  mkTotal('(=) EBITDA / RESULTADO OPERACIONAL', ebitda, 'row-subtotal');
+
+  mkSep('RESULTADO FINANCEIRO');
+  dreData.despesas.filter(d=>d.grupo==='financeiro').forEach(d => {
+    mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
+  });
+
+  mkResult('LUCRO LÍQUIDO DO PERÍODO', lucroLiq);
+
+  tb.innerHTML = rows.join('');
+
+  renderKPIs(rb, rl, cmv, lucroBruto, lucroLiq, totalDespOp+despFin+deducoesFiscais);
+}
+
+/* ════════════════════════════════════════════
+   KPIs
+   ════════════════════════════════════════════ */
+function renderKPIs(rb, rl, cmv, lb, ll, totalDesp){
+  const {mes, ano} = getPeriod();
+  const margBruta = rl>0 ? (lb/rl*100) : 0;
+  const margLiq   = rl>0 ? (ll/rl*100) : 0;
+  document.getElementById('kpiArea').innerHTML = `
+    <div class="kpi k-info">
+      <div class="kpi-label">Receita Bruta</div>
+      <div class="kpi-value">${fmtBRL(rb)}</div>
+      <div class="kpi-sub">${MESES[mes]} ${ano}</div>
+    </div>
+    <div class="kpi k-info">
+      <div class="kpi-label">Receita Líquida</div>
+      <div class="kpi-value">${fmtBRL(rl)}</div>
+      <div class="kpi-sub">Após deduções fiscais</div>
+    </div>
+    <div class="kpi k-warn">
+      <div class="kpi-label">CMV</div>
+      <div class="kpi-value">${fmtBRL(cmv)}</div>
+      <div class="kpi-sub">Custo MP ${rl>0?'('+fmtPct(cmv,rl)+')'  :''}</div>
+    </div>
+    <div class="kpi ${lb>=0?'k-green':'k-red'}">
+      <div class="kpi-label">Lucro Bruto</div>
+      <div class="kpi-value">${fmtBRL(lb)}</div>
+      <div class="kpi-sub">Margem ${margBruta.toFixed(1)}%</div>
+    </div>
+    <div class="kpi ${ll>=0?'k-green':'k-red'}">
+      <div class="kpi-label">Lucro Líquido</div>
+      <div class="kpi-value">${fmtBRL(ll)}</div>
+      <div class="kpi-sub">Margem ${margLiq.toFixed(1)}%</div>
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════
+   GRÁFICO — 12 meses rolling
+   ════════════════════════════════════════════ */
+async function buildMonthlyHistory(){
+  const {mes, ano} = getPeriod();
+  const results = [];
+  /* pega os últimos 12 meses incluindo o atual */
+  for(let i=11; i>=0; i--){
+    let m = mes - i;
+    let y = ano;
+    if(m < 0){ m += 12; y -= 1; }
+    const ini = `${y}-${String(m+1).padStart(2,'0')}-01`;
+    const lastDay = new Date(y, m+1, 0).getDate();
+    const fim = `${y}-${String(m+1).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
+
+    let rb=0, cmv=0;
+    /* Vendas */
+    const rV = await fetch(`${SB_VENDAS_URL}/rest/v1/cobrancas?select=valor_total,status&created_at=gte.${ini}T00:00:00&created_at=lte.${fim}T23:59:59`, {
+      headers: { 'apikey': SB_VENDAS_KEY, 'Authorization': `Bearer ${SB_VENDAS_KEY}`, 'Accept': 'application/json' }
+    });
+    if(rV.ok){ const nfs = await rV.json(); (nfs||[]).forEach(n=>{ if(n.status!=='Cancelado') rb+=Number(n.valor_total||0); }); }
+    /* CMV — saídas primeiro, entradas como fallback */
+    const rSa = await fetch(`${SB_ESTOQUE_URL}/rest/v1/materiaprima_saidas?select=quantidade,custo_unitario&data_saida=gte.${ini}&data_saida=lte.${fim}`, {
+      headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
+    });
+    if(rSa.ok){
+      const saidas = await rSa.json();
+      if(saidas?.length){ saidas.forEach(s=>{ cmv+=Number(s.quantidade||0)*Number(s.custo_unitario||0); }); }
+      else {
+        const rEn = await fetch(`${SB_ESTOQUE_URL}/rest/v1/materiaprima_entradas?select=quantidade,valor_unitario&data_entrada=gte.${ini}&data_entrada=lte.${fim}`, {
+          headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
+        });
+        if(rEn.ok){ const ent = await rEn.json(); (ent||[]).forEach(e=>{ cmv+=Number(e.quantidade||0)*Number(e.valor_unitario||0); }); }
+      }
+    }
+    /* despesas manuais salvas para aquele mês */
+    const stored = JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
+    const key = `${y}_${m}`;
+    const desps = stored[key] || [];
+    const totalDesp = desps.reduce((s,d)=>s+Number(d.valor||0),0);
+    const ll = rb - cmv - totalDesp;
+    results.push({label:`${MESES_S[m]}/${String(y).slice(2)}`, rb, cmv, ll});
+  }
+  monthlyHistory = results;
+}
+
+function renderChart(){
+  const ctx = document.getElementById('dreChart');
+  if(!ctx) return;
+  if(chartInstance){ chartInstance.destroy(); chartInstance=null; }
+
+  const labels = monthlyHistory.map(m=>m.label);
+  const rb = monthlyHistory.map(m=>m.rb);
+  const cmv = monthlyHistory.map(m=>m.cmv);
+  const ll = monthlyHistory.map(m=>m.ll);
+
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label:'Receita Bruta', data:rb, backgroundColor:'#3a6b3380', borderColor:'#3a6b33', borderWidth:1.5, borderRadius:4 },
+        { label:'CMV',           data:cmv, backgroundColor:'#9a601080', borderColor:'#9a6010', borderWidth:1.5, borderRadius:4 },
+        { label:'Lucro Líquido', data:ll,  backgroundColor:'#5c3d1e80', borderColor:'#5c3d1e', borderWidth:1.5, borderRadius:4 },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          callbacks:{
+            label: ctx => ' '+ctx.dataset.label+': '+Number(ctx.parsed.y).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+          }
+        }
+      },
+      scales:{
+        x:{ grid:{color:'rgba(0,0,0,.04)'}, ticks:{font:{family:'DM Mono',size:10},color:'#8c6d52', autoSkip:false, maxRotation:45} },
+        y:{ grid:{color:'rgba(0,0,0,.05)'}, ticks:{font:{family:'DM Mono',size:10},color:'#8c6d52',
+          callback: v => 'R$'+(v>=1000000?(v/1000000).toFixed(1)+'M':v>=1000?(v/1000).toFixed(0)+'k':v)
+        }}
+      }
+    }
+  });
+}
+
+/* ════════════════════════════════════════════
+   LOAD ALL
+   ════════════════════════════════════════════ */
+async function loadAll(){
+  showLoading('Consultando bases de dados...');
+  const {mes, ano, ini, fim} = getPeriod();
+  loadDespesas(ano, mes);
+
+  const [okV, okE] = await Promise.all([
+    loadVendas(ini, fim),
+    loadEstoque(ini, fim),
+  ]);
+
+  document.getElementById('lastUpdate').textContent = 'Atualizado: '+new Date().toLocaleTimeString('pt-BR');
+  renderDRE();
+
+  /* histórico para o gráfico — async, não bloqueia */
+  hideLoading();
+  buildMonthlyHistory().then(renderChart);
+
+  if(!okV || !okE){
+    const el = document.getElementById('errBanner');
+    el.style.display='block';
+    el.textContent = '⚠ Não foi possível conectar a uma ou mais fontes de dados. Verifique sua conexão. Os valores manuais continuam disponíveis.';
+  } else {
+    document.getElementById('errBanner').style.display='none';
+  }
+}
+
+/* ════════════════════════════════════════════
+   EXPORTAR CSV
+   ════════════════════════════════════════════ */
+function exportCSV(){
+  const {mes, ano} = getPeriod();
+  const rb = dreData.receitaBruta;
+  const deducoesFiscais = dreData.despesas.filter(d=>d.grupo==='fiscal').reduce((s,d)=>s+d.valor,0);
+  const rl = Math.max(0, rb - deducoesFiscais);
+  const cmv = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
+  const lb = rl - cmv;
+  const totalDesp = dreData.despesas.reduce((s,d)=>s+d.valor,0);
+  const ll = rl - cmv - totalDesp + deducoesFiscais; /* deduções já na rl */
+
+  const lines = [
+    ['DRE — Fábrica','','',''],
+    ['Período',`${MESES[mes]} ${ano}`,'',''],
+    ['Gerado em',new Date().toLocaleString('pt-BR'),'',''],
+    ['','','',''],
+    ['Linha','Grupo','Valor (R$)','% Receita Líquida'],
+    ['Receita Bruta de Vendas','Receita',rb.toFixed(2),''],
+    ...dreData.despesas.filter(d=>d.grupo==='fiscal').map(d=>[`(-) ${d.label}`,'Deduções',(-d.valor).toFixed(2),'']),
+    ['(=) Receita Líquida','',rl.toFixed(2),(rl?'100,0%':'')],
+    ['(-) CMV','Custo',(-cmv).toFixed(2),(rl?(cmv/rl*100).toFixed(1)+'%':'')],
+    ['(=) Lucro Bruto','',lb.toFixed(2),(rl?(lb/rl*100).toFixed(1)+'%':'')],
+    ...dreData.despesas.filter(d=>d.grupo==='pessoal').map(d=>[`(-) ${d.label}`,'Pessoal',(-d.valor).toFixed(2),'']),
+    ...dreData.despesas.filter(d=>d.grupo==='operacional').map(d=>[`(-) ${d.label}`,'Operacional',(-d.valor).toFixed(2),'']),
+    ...dreData.despesas.filter(d=>d.grupo==='financeiro').map(d=>[`(-) ${d.label}`,'Financeiro',(-d.valor).toFixed(2),'']),
+    ['(=) LUCRO LÍQUIDO','',ll.toFixed(2),(rl?(ll/rl*100).toFixed(1)+'%':'')],
+  ];
+  const csv = lines.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download = `dre_fabrica_${MESES[mes].toLowerCase()}_${ano}.csv`; a.click();
+  toast('CSV exportado!');
+}
+
+/* ════════════════════════════════════════════
+   INIT
+   ════════════════════════════════════════════ */
+initPeriod();
+loadAll();
+</script>
+</body>
+</html>
