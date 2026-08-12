@@ -217,7 +217,7 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
    CONFIGURAÇÃO — Supabase (projeto único, compartilhado)
    ════════════════════════════════════════════ */
 const SB_URL = "https://pbuhwpcpdcnaheaywmdv.supabase.co";
-const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBidWh3cGNwZGNuYWhlYXl3bWR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQzNzU1MDEsImV4cCI6MjA1OTk1MTUwMX0.djp6bkxSwbNaXRaqvUNhb4EvGnfNBrMR2WzlrJWnnLc";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBidWh3cGNwZGNuYWhlYXl3bWR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNjU5MzksImV4cCI6MjA5MTg0MTkzOX0.Mg4PVg96ZiV3C2Rn0GLQU9c7ui_41OlU6Ldqn5jcvyY"; // mesma anon key atual usada pelo portal Sistema-Luna
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
 /* NOTA: a versão anterior deste arquivo apontava "Vendas (Yeez)" para um projeto
@@ -260,11 +260,19 @@ async function onLoggedIn(){
 }
 
 async function initAuth(){
-  const { data: { session } } = await sb.auth.getSession();
-  if(session){
-    await onLoggedIn();
-  } else {
-    document.getElementById('semSessao').style.display='flex';
+  try {
+    const { data: { session }, error } = await sb.auth.getSession();
+    if(error) throw error;
+    if(session){
+      await onLoggedIn();
+    } else {
+      document.getElementById('semSessao').style.display='flex';
+    }
+  } catch(err){
+    console.error('Falha ao verificar sessão:', err);
+    const el = document.getElementById('semSessao');
+    el.style.display='flex';
+    el.querySelector('p').textContent = 'Não foi possível verificar sua sessão (' + (err.message||'erro desconhecido') + '). Entre pelo Sistema Luna e volte a este módulo pelo menu lateral.';
   }
 }
 
