@@ -129,7 +129,16 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
   </div>
 </div>
 
-<header>
+<div id="semSessao" style="min-height:100vh;display:none;align-items:center;justify-content:center;padding:24px;">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px 30px;width:100%;max-width:360px;text-align:center;box-shadow:0 4px 20px rgba(44,18,4,.1);">
+    <div class="logo-icon" style="background:rgba(92,61,30,.1);border:1px solid var(--border);color:var(--accent);margin:0 auto 14px;">📈</div>
+    <h1 style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:6px;">DRE — Fábrica</h1>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:20px;">Sua sessão não foi encontrada. Entre pelo Sistema Luna e volte a este módulo pelo menu lateral.</p>
+    <a class="btn btn-solid" style="justify-content:center;width:100%;padding:10px;" href="https://thiagodlborges.github.io/Sistema-Luna/">← Ir para o Sistema Luna</a>
+  </div>
+</div>
+
+<header id="appHeader" style="display:none;">
   <div class="logo">
     <div class="logo-icon">📈</div>
     <div>
@@ -148,10 +157,12 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
     </div>
     <button class="btn btn-white" onclick="loadAll()">↻ Atualizar</button>
     <button class="btn btn-solid" onclick="exportCSV()">⬇ Exportar CSV</button>
+    <a class="btn btn-white" href="https://thiagodlborges.github.io/Sistema-Luna/">← Sistema Luna</a>
+    <button class="btn btn-white" onclick="doLogout()">Sair</button>
   </div>
 </header>
 
-<main>
+<main id="appMain" style="display:none;">
   <div class="error-banner" id="errBanner"></div>
 
   <div class="period-bar">
@@ -200,61 +211,96 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ════════════════════════════════════════════
-   CONFIGURAÇÃO — fetch nativo (sem SDK)
+   CONFIGURAÇÃO — Supabase (projeto único, compartilhado)
    ════════════════════════════════════════════ */
-const SB_ESTOQUE_URL = "https://pbuhwpcpdcnaheaywmdv.supabase.co";
-const SB_ESTOQUE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBidWh3cGNwZGNuYWhlYXl3bWR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQzNzU1MDEsImV4cCI6MjA1OTk1MTUwMX0.djp6bkxSwbNaXRaqvUNhb4EvGnfNBrMR2WzlrJWnnLc";
+const SB_URL = "https://pbuhwpcpdcnaheaywmdv.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBidWh3cGNwZGNuYWhlYXl3bWR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQzNzU1MDEsImV4cCI6MjA1OTk1MTUwMX0.djp6bkxSwbNaXRaqvUNhb4EvGnfNBrMR2WzlrJWnnLc";
+const sb = supabase.createClient(SB_URL, SB_KEY);
 
-const SB_VENDAS_URL  = "https://gdywqnmuyxmsbpwrhfub.supabase.co";
-const SB_VENDAS_KEY  = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkeXdxbm11eXhtc2Jwd3JoZnViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwMzg2MzEsImV4cCI6MjA5MjYxNDYzMX0.1jOkHqTGnFK6ygejZ16kzPK8_MROJqNYgaYgpdD0DBk";
+/* NOTA: a versão anterior deste arquivo apontava "Vendas (Yeez)" para um projeto
+   Supabase separado (gdywqnmuyxmsbpwrhfub) que não tem a tabela `cobrancas` —
+   e todas as chamadas (vendas, estoque) usavam a anon key crua, sem sessão
+   autenticada, então o RLS bloqueava tudo silenciosamente (retornava 0 linhas,
+   não erro). Por isso Receita Bruta e CMV nunca chegavam a aparecer.
+   Agora tudo usa um único cliente autenticado (login abaixo) contra o projeto
+   principal, onde `cobrancas`, `materiaprima_saidas/entradas` e a nova tabela
+   `dre_fabrica_despesas` realmente vivem. */
 
-/* chave local para armazenar despesas manuais */
-const STORE_KEY = "dre_despesas_v2";
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const MESES_S = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
 function fmtBRL(v){ return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
 function fmtPct(v,base){ if(!base) return '—'; return (v/base*100).toFixed(1)+'%'; }
-function gid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
 function toast(msg,type='ok'){ const el=document.createElement('div'); el.className=`toast ${type}`; el.textContent=(type==='ok'?'✓ ':'✕ ')+msg; document.body.appendChild(el); setTimeout(()=>el.remove(),3500); }
 function setStatus(id,dotId,state,label){ document.getElementById(id).textContent=label; document.getElementById(dotId).className='status-dot '+state; }
 function showLoading(msg){ document.getElementById('loadingOverlay').style.display='flex'; document.getElementById('loadingMsg').textContent=msg||'Consultando bases de dados'; }
 function hideLoading(){ document.getElementById('loadingOverlay').style.display='none'; }
 
 /* ════════════════════════════════════════════
+   SESSÃO — módulo herda o login feito no portal Sistema Luna
+   (mesmo projeto Supabase + mesma origem github.io ⇒ supabase-js
+   já encontra a sessão salva no localStorage automaticamente).
+   Não existe formulário de login próprio aqui — se não houver
+   sessão, a pessoa é orientada a voltar pelo Sistema Luna.
+   ════════════════════════════════════════════ */
+async function doLogout(){
+  await sb.auth.signOut();
+  window.location.href = 'https://thiagodlborges.github.io/Sistema-Luna/';
+}
+
+async function onLoggedIn(){
+  document.getElementById('semSessao').style.display='none';
+  document.getElementById('appHeader').style.display='flex';
+  document.getElementById('appMain').style.display='block';
+  initPeriod();
+  await loadAll();
+}
+
+async function initAuth(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(session){
+    await onLoggedIn();
+  } else {
+    document.getElementById('semSessao').style.display='flex';
+  }
+}
+
+/* ════════════════════════════════════════════
    ESTADO
    ════════════════════════════════════════════ */
 let dreData = {
-  receitaBruta: 0,       // vendas brutas do mês (Yeez)
+  receitaBruta: 0,       // vendas brutas do mês (competência — data_venda)
   receitaRecebida: 0,    // valor efetivamente recebido (pagos)
-  deducoesSimples: 0,    // impostos s/venda (Simples Nacional) — manual
   cmvEntradas: 0,        // compras de MP do mês (Estoque)
   cmvSaidas: 0,          // saídas de MP × custo unitário (Estoque)
-  despesas: [],          // [{id,label,grupo,valor}] — manuais editáveis
+  despesas: [],          // [{id,label,grupo,valor}] — manuais, gravadas em dre_fabrica_despesas
 };
 
 let chartInstance = null;
-let monthlyHistory = []; // array de 12 meses para o gráfico
+let monthlyHistory = [];
 
 /* ════════════════════════════════════════════
-   PERÍODO — inicialização
+   PERÍODO
    ════════════════════════════════════════════ */
 function initPeriod(){
   const now = new Date();
   const selAno = document.getElementById('selAno');
   const selMes = document.getElementById('selMes');
-  for(let y=now.getFullYear()-2; y<=now.getFullYear()+1; y++){
-    const o=document.createElement('option'); o.value=y; o.textContent=y;
-    if(y===now.getFullYear()) o.selected=true;
-    selAno.appendChild(o);
+  if(selAno.options.length===0){
+    for(let y=now.getFullYear()-2; y<=now.getFullYear()+1; y++){
+      const o=document.createElement('option'); o.value=y; o.textContent=y;
+      if(y===now.getFullYear()) o.selected=true;
+      selAno.appendChild(o);
+    }
+    selMes.value = now.getMonth();
   }
-  selMes.value = now.getMonth();
 }
 
 function getPeriod(){
-  const mes = parseInt(document.getElementById('selMes').value);
+  const mes = parseInt(document.getElementById('selMes').value); // 0-indexado (0=Jan)
   const ano = parseInt(document.getElementById('selAno').value);
   const ini = `${ano}-${String(mes+1).padStart(2,'0')}-01`;
   const lastDay = new Date(ano, mes+1, 0).getDate();
@@ -263,35 +309,31 @@ function getPeriod(){
 }
 
 /* ════════════════════════════════════════════
-   CARREGAR VENDAS (Yeez — Cobrança)
+   CARREGAR VENDAS (tabela `cobrancas`, projeto principal)
    Regime de competência: receita reconhecida pela data_venda
    ════════════════════════════════════════════ */
 async function loadVendas(ini, fim){
   setStatus('lblVendas','dotVendas','loading','Carregando...');
   try {
-    /* Filtra direto pelo campo data_venda no banco — eficiente e correto */
-    const url = `${SB_VENDAS_URL}/rest/v1/cobrancas?select=valor_total,parcelas,status,data_venda&data_venda=gte.${ini}&data_venda=lte.${fim}&status=neq.Cancelado`;
-    const res = await fetch(url, {
-      headers: { 'apikey': SB_VENDAS_KEY, 'Authorization': `Bearer ${SB_VENDAS_KEY}`, 'Accept': 'application/json' }
-    });
-    if(!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-    const data = await res.json();
+    const { data, error } = await sb.from('cobrancas')
+      .select('valor_total,parcelas,status,data_venda')
+      .gte('data_venda', ini).lte('data_venda', fim)
+      .neq('status', 'Cancelado');
+    if(error) throw error;
 
     let receitaBruta = 0, receitaRecebida = 0;
     (data||[]).forEach(nf => {
-      /* Receita Bruta = valor total da NF cuja venda ocorreu no mês */
       receitaBruta += Number(nf.valor_total || 0);
-      /* Recebido = soma dos valores_recebido nas parcelas */
       const parcelas = typeof nf.parcelas === 'string' ? JSON.parse(nf.parcelas||'[]') : (nf.parcelas||[]);
       parcelas.forEach(p => { receitaRecebida += Number(p.valor_recebido || 0); });
     });
 
     dreData.receitaBruta    = receitaBruta;
     dreData.receitaRecebida = receitaRecebida;
-    setStatus('lblVendas','dotVendas','ok','Yeez ✓');
+    setStatus('lblVendas','dotVendas','ok','Vendas ✓');
     return true;
   } catch(err){
-    setStatus('lblVendas','dotVendas','err','Yeez — erro');
+    setStatus('lblVendas','dotVendas','err','Vendas — erro');
     console.error('Vendas:', err.message || err);
     return false;
   }
@@ -300,32 +342,26 @@ async function loadVendas(ini, fim){
 /* ════════════════════════════════════════════
    CARREGAR ESTOQUE (Fábrica)
    CMV = saídas de MP × custo unitário
-   Compras MP = entradas de MP do período
    ════════════════════════════════════════════ */
 async function loadEstoque(ini, fim){
   setStatus('lblEstoque','dotEstoque','loading','Carregando...');
   try {
-    /* Saídas de MP */
-    const urlSaidas = `${SB_ESTOQUE_URL}/rest/v1/materiaprima_saidas?select=quantidade,custo_unitario&data_saida=gte.${ini}&data_saida=lte.${fim}`;
-    const rS = await fetch(urlSaidas, {
-      headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
-    });
-    if(!rS.ok) throw new Error(`Saídas HTTP ${rS.status}: ${await rS.text()}`);
-    const saidas = await rS.json();
+    const { data: saidas, error: errS } = await sb.from('materiaprima_saidas')
+      .select('quantidade,custo_unitario')
+      .gte('data_saida', ini).lte('data_saida', fim);
+    if(errS) throw errS;
 
     let cmvSaidas = 0;
     (saidas||[]).forEach(s => { cmvSaidas += Number(s.quantidade||0) * Number(s.custo_unitario||0); });
 
-    /* Entradas de MP (valor_total é coluna gerada — calculamos aqui) */
-    const urlEntradas = `${SB_ESTOQUE_URL}/rest/v1/materiaprima_entradas?select=quantidade,valor_unitario&data_entrada=gte.${ini}&data_entrada=lte.${fim}`;
-    const rE = await fetch(urlEntradas, {
-      headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
-    });
-    if(!rE.ok) throw new Error(`Entradas HTTP ${rE.status}: ${await rE.text()}`);
-    const entradas = await rE.json();
-
     let cmvEntradas = 0;
-    (entradas||[]).forEach(e => { cmvEntradas += Number(e.quantidade||0) * Number(e.valor_unitario||0); });
+    if(!saidas || saidas.length === 0){
+      const { data: entradas, error: errE } = await sb.from('materiaprima_entradas')
+        .select('quantidade,valor_unitario')
+        .gte('data_entrada', ini).lte('data_entrada', fim);
+      if(errE) throw errE;
+      (entradas||[]).forEach(e => { cmvEntradas += Number(e.quantidade||0) * Number(e.valor_unitario||0); });
+    }
 
     dreData.cmvSaidas   = cmvSaidas;
     dreData.cmvEntradas = cmvEntradas;
@@ -339,63 +375,64 @@ async function loadEstoque(ini, fim){
 }
 
 /* ════════════════════════════════════════════
-   DESPESAS MANUAIS — persistência local
+   DESPESAS MANUAIS — persistidas em dre_fabrica_despesas
    ════════════════════════════════════════════ */
-function loadDespesas(ano, mes){
+async function loadDespesas(ano, mes0){
+  const mes = mes0 + 1; // banco guarda 1-12
   try {
-    const all = JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
-    const key = `${ano}_${mes}`;
-    dreData.despesas = all[key] || defaultDespesas();
-  } catch { dreData.despesas = defaultDespesas(); }
+    const { data, error } = await sb.from('dre_fabrica_despesas')
+      .select('id,label,grupo,valor,ordem')
+      .eq('ano', ano).eq('mes', mes)
+      .order('grupo').order('ordem');
+    if(error) throw error;
+    dreData.despesas = (data||[]).map(d => ({ id: d.id, label: d.label, grupo: d.grupo, valor: Number(d.valor||0) }));
+  } catch(err){
+    console.error('Despesas:', err.message || err);
+    dreData.despesas = [];
+    toast('Não foi possível carregar as despesas salvas', 'err');
+  }
 }
 
-function saveDespesas(ano, mes){
-  try {
-    const all = JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
-    const key = `${ano}_${mes}`;
-    all[key] = dreData.despesas;
-    localStorage.setItem(STORE_KEY, JSON.stringify(all));
-  } catch {}
-}
-
-function defaultDespesas(){
-  return [
-    {id:gid(),label:'Simples Nacional (alíquota sobre receita)',grupo:'fiscal',valor:0},
-    {id:gid(),label:'Folha de pagamento',grupo:'pessoal',valor:0},
-    {id:gid(),label:'Encargos sociais (FGTS, INSS etc.)',grupo:'pessoal',valor:0},
-    {id:gid(),label:'Aluguel / Espaço',grupo:'operacional',valor:0},
-    {id:gid(),label:'Energia elétrica',grupo:'operacional',valor:0},
-    {id:gid(),label:'Água e saneamento',grupo:'operacional',valor:0},
-    {id:gid(),label:'Manutenção e reparos',grupo:'operacional',valor:0},
-    {id:gid(),label:'Marketing e divulgação',grupo:'operacional',valor:0},
-    {id:gid(),label:'Fretes e logística',grupo:'operacional',valor:0},
-    {id:gid(),label:'Depreciação de equipamentos',grupo:'operacional',valor:0},
-    {id:gid(),label:'Juros e encargos financeiros',grupo:'financeiro',valor:0},
-  ];
-}
-
-function addDespesa(grupo){
+async function addDespesa(grupo){
   const nomes = {operacional:'Nova despesa operacional',fiscal:'Novo imposto',pessoal:'Nova rubrica pessoal',financeiro:'Nova despesa financeira'};
-  dreData.despesas.push({id:gid(),label:nomes[grupo]||'Nova despesa',grupo,valor:0});
-  const {mes,ano} = getPeriod();
-  saveDespesas(ano, mes);
-  renderDRE();
+  const {mes, ano} = getPeriod();
+  try {
+    const { data, error } = await sb.from('dre_fabrica_despesas')
+      .insert({ ano, mes: mes+1, grupo, label: nomes[grupo]||'Nova despesa', valor: 0 })
+      .select('id,label,grupo,valor').single();
+    if(error) throw error;
+    dreData.despesas.push({ id: data.id, label: data.label, grupo: data.grupo, valor: Number(data.valor||0) });
+    renderDRE();
+  } catch(err){
+    console.error(err);
+    toast('Erro ao adicionar linha — confira se você está logado como master', 'err');
+  }
 }
 
-function delDespesa(id){
+async function delDespesa(id){
+  const prev = dreData.despesas;
   dreData.despesas = dreData.despesas.filter(d=>d.id!==id);
-  const {mes,ano} = getPeriod();
-  saveDespesas(ano, mes);
   renderDRE();
+  const { error } = await sb.from('dre_fabrica_despesas').delete().eq('id', id);
+  if(error){
+    console.error(error);
+    dreData.despesas = prev;
+    renderDRE();
+    toast('Erro ao excluir', 'err');
+  }
 }
 
-function updateDespesa(id, field, val){
+async function updateDespesa(id, field, val){
   const d = dreData.despesas.find(x=>x.id===id); if(!d) return;
-  if(field==='valor') d.valor = parseFloat(String(val).replace(/[^\d,.-]/g,'').replace(',','.')) || 0;
-  if(field==='label') d.label = val;
-  const {mes,ano} = getPeriod();
-  saveDespesas(ano, mes);
+  const patch = {};
+  if(field==='valor'){ d.valor = parseFloat(String(val).replace(/[^\d,.-]/g,'').replace(',','.')) || 0; patch.valor = d.valor; }
+  if(field==='label'){ d.label = val; patch.label = val; }
   renderDRE();
+  const { error } = await sb.from('dre_fabrica_despesas').update(patch).eq('id', id);
+  if(error){
+    console.error(error);
+    toast('Erro ao salvar — a alteração pode não ter persistido', 'err');
+  }
 }
 
 /* ════════════════════════════════════════════
@@ -404,13 +441,10 @@ function updateDespesa(id, field, val){
 function renderDRE(){
   const tb = document.getElementById('dreBody');
   const rb = dreData.receitaBruta;
-  /* Receita Líquida = Bruta − deduções fiscais */
   const deducoesFiscais = dreData.despesas.filter(d=>d.grupo==='fiscal').reduce((s,d)=>s+d.valor,0);
   const rl = Math.max(0, rb - deducoesFiscais);
-  /* CMV — usa saídas de MP se houver, senão entradas */
   const cmv = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
   const lucroBruto = rl - cmv;
-  /* Despesas operacionais */
   const desp = dreData.despesas.filter(d=>d.grupo==='operacional').reduce((s,d)=>s+d.valor,0);
   const despPessoal = dreData.despesas.filter(d=>d.grupo==='pessoal').reduce((s,d)=>s+d.valor,0);
   const despFin = dreData.despesas.filter(d=>d.grupo==='financeiro').reduce((s,d)=>s+d.valor,0);
@@ -469,7 +503,6 @@ function renderDRE(){
   if(rb>0){
     mkLine(`↳ Recebido no período`, dreData.receitaRecebida, 'auto', false, null, false);
   }
-  /* Deduções — impostos sobre venda */
   dreData.despesas.filter(d=>d.grupo==='fiscal').forEach(d => {
     mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
   });
@@ -485,10 +518,9 @@ function renderDRE(){
   if(!dreData.cmvSaidas && !dreData.cmvEntradas){
     mkLine('(-) CMV (nenhuma movimentação registrada)', 0, 'auto', false, null);
   }
-  mkTotal('(=) LUCRO BRUTO', lucroBruto, lucroBruto < 0 ? 'row-total' : 'row-total');
+  mkTotal('(=) LUCRO BRUTO', lucroBruto, 'row-total');
 
   mkSep('DESPESAS OPERACIONAIS');
-  mkLine('(-) Simples Nacional / Tributos (ver deduções acima)', 0, 'auto', false, null, false);
   dreData.despesas.filter(d=>d.grupo==='pessoal').forEach(d => {
     mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
   });
@@ -520,12 +552,12 @@ function renderKPIs(rb, rl, cmv, lb, ll, totalDesp){
     <div class="kpi k-info">
       <div class="kpi-label">Receita Bruta</div>
       <div class="kpi-value">${fmtBRL(rb)}</div>
-      <div class="kpi-sub">${MESES[mes]} ${ano}</div>
+      <div class="kpi-sub">${MESES[mes]}/${ano}</div>
     </div>
-    <div class="kpi k-info">
+    <div class="kpi k-green">
       <div class="kpi-label">Receita Líquida</div>
       <div class="kpi-value">${fmtBRL(rl)}</div>
-      <div class="kpi-sub">Após deduções fiscais</div>
+      <div class="kpi-sub">Bruta − deduções fiscais</div>
     </div>
     <div class="kpi k-warn">
       <div class="kpi-label">CMV</div>
@@ -537,6 +569,11 @@ function renderKPIs(rb, rl, cmv, lb, ll, totalDesp){
       <div class="kpi-value">${fmtBRL(lb)}</div>
       <div class="kpi-sub">Margem ${margBruta.toFixed(1)}%</div>
     </div>
+    <div class="kpi k-red">
+      <div class="kpi-label">Despesas Totais</div>
+      <div class="kpi-value">${fmtBRL(totalDesp)}</div>
+      <div class="kpi-sub">Fiscal + pessoal + op. + financeiro</div>
+    </div>
     <div class="kpi ${ll>=0?'k-green':'k-red'}">
       <div class="kpi-label">Lucro Líquido</div>
       <div class="kpi-value">${fmtBRL(ll)}</div>
@@ -546,45 +583,39 @@ function renderKPIs(rb, rl, cmv, lb, ll, totalDesp){
 }
 
 /* ════════════════════════════════════════════
-   GRÁFICO — 12 meses rolling
+   HISTÓRICO MENSAL (gráfico) — últimos 12 meses até o período selecionado
    ════════════════════════════════════════════ */
 async function buildMonthlyHistory(){
-  const {mes, ano} = getPeriod();
+  const {mes: mesSel, ano: anoSel} = getPeriod();
   const results = [];
-  /* pega os últimos 12 meses incluindo o atual */
-  for(let i=11; i>=0; i--){
-    let m = mes - i;
-    let y = ano;
-    if(m < 0){ m += 12; y -= 1; }
+
+  // despesas do ano corrente e do anterior, buscadas de uma vez
+  const anosNecessarios = [...new Set([anoSel, anoSel-1])];
+  const { data: despAno } = await sb.from('dre_fabrica_despesas')
+    .select('ano,mes,valor').in('ano', anosNecessarios);
+  const despPorMes = {};
+  (despAno||[]).forEach(d => {
+    const k = `${d.ano}_${d.mes}`;
+    despPorMes[k] = (despPorMes[k]||0) + Number(d.valor||0);
+  });
+
+  for(let offset=11; offset>=0; offset--){
+    const d = new Date(anoSel, mesSel-offset, 1);
+    const y = d.getFullYear(), m = d.getMonth();
     const ini = `${y}-${String(m+1).padStart(2,'0')}-01`;
     const lastDay = new Date(y, m+1, 0).getDate();
     const fim = `${y}-${String(m+1).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
 
-    let rb=0, cmv=0;
-    /* Vendas — regime de competência pela data_venda */
-    const rV = await fetch(`${SB_VENDAS_URL}/rest/v1/cobrancas?select=valor_total,status&data_venda=gte.${ini}&data_venda=lte.${fim}&status=neq.Cancelado`, {
-      headers: { 'apikey': SB_VENDAS_KEY, 'Authorization': `Bearer ${SB_VENDAS_KEY}`, 'Accept': 'application/json' }
-    });
-    if(rV.ok){ const nfs = await rV.json(); (nfs||[]).forEach(n=>{ rb+=Number(n.valor_total||0); }); }
-    /* CMV — saídas primeiro, entradas como fallback */
-    const rSa = await fetch(`${SB_ESTOQUE_URL}/rest/v1/materiaprima_saidas?select=quantidade,custo_unitario&data_saida=gte.${ini}&data_saida=lte.${fim}`, {
-      headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
-    });
-    if(rSa.ok){
-      const saidas = await rSa.json();
-      if(saidas?.length){ saidas.forEach(s=>{ cmv+=Number(s.quantidade||0)*Number(s.custo_unitario||0); }); }
-      else {
-        const rEn = await fetch(`${SB_ESTOQUE_URL}/rest/v1/materiaprima_entradas?select=quantidade,valor_unitario&data_entrada=gte.${ini}&data_entrada=lte.${fim}`, {
-          headers: { 'apikey': SB_ESTOQUE_KEY, 'Authorization': `Bearer ${SB_ESTOQUE_KEY}`, 'Accept': 'application/json' }
-        });
-        if(rEn.ok){ const ent = await rEn.json(); (ent||[]).forEach(e=>{ cmv+=Number(e.quantidade||0)*Number(e.valor_unitario||0); }); }
-      }
-    }
-    /* despesas manuais salvas para aquele mês */
-    const stored = JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
-    const key = `${y}_${m}`;
-    const desps = stored[key] || [];
-    const totalDesp = desps.reduce((s,d)=>s+Number(d.valor||0),0);
+    let rb = 0, cmv = 0;
+    const { data: vendas } = await sb.from('cobrancas').select('valor_total,status,data_venda')
+      .gte('data_venda', ini).lte('data_venda', fim).neq('status','Cancelado');
+    (vendas||[]).forEach(v => { rb += Number(v.valor_total||0); });
+
+    const { data: saidas } = await sb.from('materiaprima_saidas').select('quantidade,custo_unitario')
+      .gte('data_saida', ini).lte('data_saida', fim);
+    (saidas||[]).forEach(s=>{ cmv+=Number(s.quantidade||0)*Number(s.custo_unitario||0); });
+
+    const totalDesp = despPorMes[`${y}_${m+1}`] || 0;
     const ll = rb - cmv - totalDesp;
     results.push({label:`${MESES_S[m]}/${String(y).slice(2)}`, rb, cmv, ll});
   }
@@ -637,7 +668,7 @@ function renderChart(){
 async function loadAll(){
   showLoading('Consultando bases de dados...');
   const {mes, ano, ini, fim} = getPeriod();
-  loadDespesas(ano, mes);
+  await loadDespesas(ano, mes);
 
   const [okV, okE] = await Promise.all([
     loadVendas(ini, fim),
@@ -647,14 +678,13 @@ async function loadAll(){
   document.getElementById('lastUpdate').textContent = 'Atualizado: '+new Date().toLocaleTimeString('pt-BR');
   renderDRE();
 
-  /* histórico para o gráfico — async, não bloqueia */
   hideLoading();
   buildMonthlyHistory().then(renderChart);
 
   if(!okV || !okE){
     const el = document.getElementById('errBanner');
     el.style.display='block';
-    el.textContent = '⚠ Não foi possível conectar a uma ou mais fontes de dados. Verifique sua conexão. Os valores manuais continuam disponíveis.';
+    el.textContent = '⚠ Não foi possível conectar a uma ou mais fontes de dados. Verifique sua conexão e se seu usuário tem acesso liberado.';
   } else {
     document.getElementById('errBanner').style.display='none';
   }
@@ -671,7 +701,7 @@ function exportCSV(){
   const cmv = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
   const lb = rl - cmv;
   const totalDesp = dreData.despesas.reduce((s,d)=>s+d.valor,0);
-  const ll = rl - cmv - totalDesp + deducoesFiscais; /* deduções já na rl */
+  const ll = rl - cmv - totalDesp + deducoesFiscais;
 
   const lines = [
     ['DRE — Fábrica','','',''],
@@ -699,8 +729,7 @@ function exportCSV(){
 /* ════════════════════════════════════════════
    INIT
    ════════════════════════════════════════════ */
-initPeriod();
-loadAll();
+initAuth();
 </script>
 </body>
 </html>
