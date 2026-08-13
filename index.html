@@ -200,6 +200,7 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
     </table>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px;">
+    <button class="add-row-btn" onclick="addDespesa('cmv')">＋ Custo (CMV)</button>
     <button class="add-row-btn" onclick="addDespesa('operacional')">＋ Despesa Operacional</button>
     <button class="add-row-btn" onclick="addDespesa('fiscal')">＋ Imposto / Tributo</button>
     <button class="add-row-btn" onclick="addDespesa('pessoal')">＋ Folha / Pessoal</button>
@@ -402,7 +403,7 @@ async function loadDespesas(ano, mes0){
 }
 
 async function addDespesa(grupo){
-  const nomes = {operacional:'Nova despesa operacional',fiscal:'Novo imposto',pessoal:'Nova rubrica pessoal',financeiro:'Nova despesa financeira'};
+  const nomes = {operacional:'Nova despesa operacional',fiscal:'Novo imposto',pessoal:'Nova rubrica pessoal',financeiro:'Nova despesa financeira',cmv:'Novo item de CMV'};
   const {mes, ano} = getPeriod();
   try {
     const { data, error } = await sb.from('dre_fabrica_despesas')
@@ -451,7 +452,9 @@ function renderDRE(){
   const rb = dreData.receitaBruta;
   const deducoesFiscais = dreData.despesas.filter(d=>d.grupo==='fiscal').reduce((s,d)=>s+d.valor,0);
   const rl = Math.max(0, rb - deducoesFiscais);
-  const cmv = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
+  const cmvManual = dreData.despesas.filter(d=>d.grupo==='cmv').reduce((s,d)=>s+d.valor,0);
+  const cmvAuto = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
+  const cmv = cmvManual > 0 ? cmvManual : cmvAuto;
   const lucroBruto = rl - cmv;
   const desp = dreData.despesas.filter(d=>d.grupo==='operacional').reduce((s,d)=>s+d.valor,0);
   const despPessoal = dreData.despesas.filter(d=>d.grupo==='pessoal').reduce((s,d)=>s+d.valor,0);
@@ -517,14 +520,19 @@ function renderDRE(){
   mkTotal('(=) RECEITA LÍQUIDA', rl);
 
   mkSep('CUSTO DOS PRODUTOS VENDIDOS (CMV)');
-  if(dreData.cmvSaidas > 0){
-    mkLine('(-) Saídas de MP × custo unitário (FIFO)', dreData.cmvSaidas, 'auto', false, null);
-  }
-  if(dreData.cmvEntradas > 0){
-    mkLine(`(-) Compras de MP no período${dreData.cmvSaidas>0?' (referência)':''}`, dreData.cmvEntradas, 'auto', false, null);
-  }
-  if(!dreData.cmvSaidas && !dreData.cmvEntradas){
-    mkLine('(-) CMV (nenhuma movimentação registrada)', 0, 'auto', false, null);
+  if(cmvManual > 0){
+    dreData.despesas.filter(d=>d.grupo==='cmv').forEach(d => {
+      mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
+    });
+    if(cmvAuto > 0){
+      rows.push(`<tr><td colspan="4" style="font-size:11px;color:var(--muted);padding:4px 12px;">
+        Referência (não somada): estoque automático indicaria ${fmtBRL(cmvAuto)} para este período — dado de estoque considerado não confiável, ver observação da linha acima.
+      </td></tr>`);
+    }
+  } else if(cmvAuto > 0){
+    mkLine('(-) Saídas/Compras de MP no período (fonte: Estoque)', cmvAuto, 'auto', false, null);
+  } else {
+    mkLine('(-) CMV (nenhum dado disponível — lance manualmente com "+ Custo (CMV)")', 0, 'auto', false, null);
   }
   mkTotal('(=) LUCRO BRUTO', lucroBruto, 'row-total');
 
@@ -706,10 +714,12 @@ function exportCSV(){
   const rb = dreData.receitaBruta;
   const deducoesFiscais = dreData.despesas.filter(d=>d.grupo==='fiscal').reduce((s,d)=>s+d.valor,0);
   const rl = Math.max(0, rb - deducoesFiscais);
-  const cmv = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
+  const cmvManual = dreData.despesas.filter(d=>d.grupo==='cmv').reduce((s,d)=>s+d.valor,0);
+  const cmvAuto = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
+  const cmv = cmvManual > 0 ? cmvManual : cmvAuto;
   const lb = rl - cmv;
-  const totalDesp = dreData.despesas.reduce((s,d)=>s+d.valor,0);
-  const ll = rl - cmv - totalDesp + deducoesFiscais;
+  const totalDesp = dreData.despesas.filter(d=>d.grupo!=='fiscal' && d.grupo!=='cmv').reduce((s,d)=>s+d.valor,0);
+  const ll = rl - cmv - totalDesp;
 
   const lines = [
     ['DRE — Fábrica','','',''],
@@ -720,7 +730,7 @@ function exportCSV(){
     ['Receita Bruta de Vendas','Receita',rb.toFixed(2),''],
     ...dreData.despesas.filter(d=>d.grupo==='fiscal').map(d=>[`(-) ${d.label}`,'Deduções',(-d.valor).toFixed(2),'']),
     ['(=) Receita Líquida','',rl.toFixed(2),(rl?'100,0%':'')],
-    ['(-) CMV','Custo',(-cmv).toFixed(2),(rl?(cmv/rl*100).toFixed(1)+'%':'')],
+    ...(cmvManual>0 ? dreData.despesas.filter(d=>d.grupo==='cmv').map(d=>[`(-) ${d.label}`,'CMV',(-d.valor).toFixed(2),'']) : [['(-) CMV','Custo',(-cmv).toFixed(2),(rl?(cmv/rl*100).toFixed(1)+'%':'')]]),
     ['(=) Lucro Bruto','',lb.toFixed(2),(rl?(lb/rl*100).toFixed(1)+'%':'')],
     ...dreData.despesas.filter(d=>d.grupo==='pessoal').map(d=>[`(-) ${d.label}`,'Pessoal',(-d.valor).toFixed(2),'']),
     ...dreData.despesas.filter(d=>d.grupo==='operacional').map(d=>[`(-) ${d.label}`,'Operacional',(-d.valor).toFixed(2),'']),
