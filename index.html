@@ -205,6 +205,7 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
     <button class="add-row-btn" onclick="addDespesa('fiscal')">＋ Imposto / Tributo</button>
     <button class="add-row-btn" onclick="addDespesa('pessoal')">＋ Folha / Pessoal</button>
     <button class="add-row-btn" onclick="addDespesa('financeiro')">＋ Despesa Financeira</button>
+    <button class="add-row-btn" onclick="addDespesa('depreciacao')">＋ Depreciação</button>
   </div>
   <div class="nota">
     💡 Linhas com ✎ são editáveis manualmente. Receita Bruta e CMV são alimentados automaticamente pelas bases do sistema de <strong>Cobranças (Yeez)</strong> e <strong>Estoque da Fábrica</strong>.
@@ -403,7 +404,7 @@ async function loadDespesas(ano, mes0){
 }
 
 async function addDespesa(grupo){
-  const nomes = {operacional:'Nova despesa operacional',fiscal:'Novo imposto',pessoal:'Nova rubrica pessoal',financeiro:'Nova despesa financeira',cmv:'Novo item de CMV'};
+  const nomes = {operacional:'Nova despesa operacional',fiscal:'Novo imposto',pessoal:'Nova rubrica pessoal',financeiro:'Nova despesa financeira',cmv:'Novo item de CMV',depreciacao:'Novo item de depreciação'};
   const {mes, ano} = getPeriod();
   try {
     const { data, error } = await sb.from('dre_fabrica_despesas')
@@ -459,9 +460,11 @@ function renderDRE(){
   const desp = dreData.despesas.filter(d=>d.grupo==='operacional').reduce((s,d)=>s+d.valor,0);
   const despPessoal = dreData.despesas.filter(d=>d.grupo==='pessoal').reduce((s,d)=>s+d.valor,0);
   const despFin = dreData.despesas.filter(d=>d.grupo==='financeiro').reduce((s,d)=>s+d.valor,0);
+  const depreciacao = dreData.despesas.filter(d=>d.grupo==='depreciacao').reduce((s,d)=>s+d.valor,0);
   const totalDespOp = desp + despPessoal;
   const ebitda = lucroBruto - totalDespOp;
-  const lucroLiq = ebitda - despFin;
+  const resultadoOperacional = ebitda - depreciacao;
+  const lucroLiq = resultadoOperacional - despFin;
 
   const rows = [];
   const mkSep = (label) => rows.push(`<tr class="row-sep"><td colspan="4">▸ ${label}</td></tr>`);
@@ -545,6 +548,15 @@ function renderDRE(){
   });
   mkTotal('(=) EBITDA / RESULTADO OPERACIONAL', ebitda, 'row-subtotal');
 
+  mkSep('DEPRECIAÇÃO E AMORTIZAÇÃO');
+  dreData.despesas.filter(d=>d.grupo==='depreciacao').forEach(d => {
+    mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
+  });
+  if(depreciacao === 0){
+    rows.push(`<tr><td colspan="4" style="font-size:11px;color:var(--muted);padding:4px 12px;">Nenhuma depreciação lançada para este período.</td></tr>`);
+  }
+  mkTotal('(=) RESULTADO OPERACIONAL LÍQUIDO', resultadoOperacional, 'row-subtotal');
+
   mkSep('RESULTADO FINANCEIRO');
   dreData.despesas.filter(d=>d.grupo==='financeiro').forEach(d => {
     mkLine(`(-) ${d.label}`, d.valor, 'manual', true, d.id);
@@ -554,7 +566,7 @@ function renderDRE(){
 
   tb.innerHTML = rows.join('');
 
-  renderKPIs(rb, rl, cmv, lucroBruto, lucroLiq, totalDespOp+despFin+deducoesFiscais);
+  renderKPIs(rb, rl, cmv, lucroBruto, lucroLiq, totalDespOp+despFin+deducoesFiscais+depreciacao);
 }
 
 /* ════════════════════════════════════════════
@@ -718,8 +730,12 @@ function exportCSV(){
   const cmvAuto = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
   const cmv = cmvManual > 0 ? cmvManual : cmvAuto;
   const lb = rl - cmv;
-  const totalDesp = dreData.despesas.filter(d=>d.grupo!=='fiscal' && d.grupo!=='cmv').reduce((s,d)=>s+d.valor,0);
-  const ll = rl - cmv - totalDesp;
+  const despOp = dreData.despesas.filter(d=>d.grupo==='pessoal'||d.grupo==='operacional').reduce((s,d)=>s+d.valor,0);
+  const ebitda = lb - despOp;
+  const depreciacao = dreData.despesas.filter(d=>d.grupo==='depreciacao').reduce((s,d)=>s+d.valor,0);
+  const resultadoOp = ebitda - depreciacao;
+  const despFin = dreData.despesas.filter(d=>d.grupo==='financeiro').reduce((s,d)=>s+d.valor,0);
+  const ll = resultadoOp - despFin;
 
   const lines = [
     ['DRE — Fábrica','','',''],
@@ -734,6 +750,9 @@ function exportCSV(){
     ['(=) Lucro Bruto','',lb.toFixed(2),(rl?(lb/rl*100).toFixed(1)+'%':'')],
     ...dreData.despesas.filter(d=>d.grupo==='pessoal').map(d=>[`(-) ${d.label}`,'Pessoal',(-d.valor).toFixed(2),'']),
     ...dreData.despesas.filter(d=>d.grupo==='operacional').map(d=>[`(-) ${d.label}`,'Operacional',(-d.valor).toFixed(2),'']),
+    ['(=) EBITDA / Resultado Operacional','',ebitda.toFixed(2),(rl?(ebitda/rl*100).toFixed(1)+'%':'')],
+    ...dreData.despesas.filter(d=>d.grupo==='depreciacao').map(d=>[`(-) ${d.label}`,'Depreciação',(-d.valor).toFixed(2),'']),
+    ['(=) Resultado Operacional Líquido','',resultadoOp.toFixed(2),(rl?(resultadoOp/rl*100).toFixed(1)+'%':'')],
     ...dreData.despesas.filter(d=>d.grupo==='financeiro').map(d=>[`(-) ${d.label}`,'Financeiro',(-d.valor).toFixed(2),'']),
     ['(=) LUCRO LÍQUIDO','',ll.toFixed(2),(rl?(ll/rl*100).toFixed(1)+'%':'')],
   ];
