@@ -693,20 +693,68 @@ function renderChart(){
 }
 
 /* ════════════════════════════════════════════
+   CACHE LOCAL — mostra dados na hora, atualiza em segundo plano
+   ════════════════════════════════════════════ */
+function cacheKey(ano, mes){ return `dre_cache_v1_${ano}_${mes}`; }
+
+function salvarCache(ano, mes){
+  try {
+    localStorage.setItem(cacheKey(ano,mes), JSON.stringify({
+      dreData, savedAt: Date.now()
+    }));
+  } catch(e){ console.warn('Não foi possível salvar cache local:', e); }
+}
+
+function lerCache(ano, mes){
+  try {
+    const raw = localStorage.getItem(cacheKey(ano,mes));
+    if(!raw) return null;
+    return JSON.parse(raw);
+  } catch(e){ return null; }
+}
+
+function dadosIguais(a, b){
+  if(!a || !b) return false;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/* ════════════════════════════════════════════
    LOAD ALL
    ════════════════════════════════════════════ */
 async function loadAll(){
-  showLoading('Consultando bases de dados...');
   const {mes, ano, ini, fim} = getPeriod();
-  await loadDespesas(ano, mes);
 
+  // 1) Mostra o que já está em cache IMEDIATAMENTE, sem esperar a rede
+  const cached = lerCache(ano, mes);
+  if(cached){
+    dreData = cached.dreData;
+    renderDRE();
+    document.getElementById('lastUpdate').textContent =
+      'Última atualização confirmada: '+new Date(cached.savedAt).toLocaleString('pt-BR');
+    renderChart(); // usa o que tiver de monthlyHistory (pode estar vazio na 1ª vez, ok)
+  } else {
+    showLoading('Consultando bases de dados...');
+  }
+
+  // 2) Busca dados atuais em segundo plano e só re-renderiza se algo mudou
+  const dreDataAntes = cached ? cached.dreData : null;
+
+  await loadDespesas(ano, mes);
   const [okV, okE] = await Promise.all([
     loadVendas(ini, fim),
     loadEstoque(ini, fim),
   ]);
 
-  document.getElementById('lastUpdate').textContent = 'Atualizado: '+new Date().toLocaleTimeString('pt-BR');
-  renderDRE();
+  const mudou = !dadosIguais(dreDataAntes, dreData);
+  if(mudou || !cached){
+    renderDRE();
+    document.getElementById('lastUpdate').textContent = 'Atualizado agora: '+new Date().toLocaleTimeString('pt-BR');
+    if(cached) toast('Dados atualizados');
+  } else {
+    document.getElementById('lastUpdate').textContent =
+      'Confirmado sem alterações: '+new Date().toLocaleTimeString('pt-BR');
+  }
+  salvarCache(ano, mes);
 
   hideLoading();
   buildMonthlyHistory().then(renderChart);
