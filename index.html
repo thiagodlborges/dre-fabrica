@@ -157,6 +157,7 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
     </div>
     <button class="btn btn-white" onclick="loadAll()">↻ Atualizar</button>
     <button class="btn btn-solid" onclick="exportCSV()">⬇ Exportar CSV</button>
+    <button class="btn btn-solid" onclick="exportRelatorioExcel()">⬇ Relatório Excel (Diretoria)</button>
     <a class="btn btn-white" href="https://thiagodlborges.github.io/Sistema-Luna/">← Sistema Luna</a>
     <button class="btn btn-white" onclick="doLogout()">Sair</button>
   </div>
@@ -214,6 +215,7 @@ td.cell-edit:focus-within{background:rgba(92,61,30,.06)!important;}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 /* ════════════════════════════════════════════
    CONFIGURAÇÃO — Supabase (projeto único, compartilhado)
@@ -716,6 +718,198 @@ async function loadAll(){
   } else {
     document.getElementById('errBanner').style.display='none';
   }
+}
+
+/* ════════════════════════════════════════════
+   RELATÓRIO EXCEL LIMPO PARA DIRETORIA
+   ════════════════════════════════════════════ */
+function cleanLabel(label){
+  return label.split('—')[0].split('(')[0].trim();
+}
+
+function agruparLimpo(grupo){
+  const map = new Map();
+  dreData.despesas.filter(d=>d.grupo===grupo).forEach(d => {
+    const k = cleanLabel(d.label);
+    map.set(k, (map.get(k)||0) + d.valor);
+  });
+  return [...map.entries()].map(([label,valor])=>({label,valor})).sort((a,b)=>b.valor-a.valor);
+}
+
+async function exportRelatorioExcel(){
+  const {mes, ano} = getPeriod();
+  const rb = dreData.receitaBruta;
+
+  const fiscal = agruparLimpo('fiscal');
+  const cmvItens = agruparLimpo('cmv');
+  const cmvManual = cmvItens.reduce((s,d)=>s+d.valor,0);
+  const cmvAuto = dreData.cmvSaidas > 0 ? dreData.cmvSaidas : dreData.cmvEntradas;
+  const cmvItensFinal = cmvManual > 0 ? cmvItens : [{label:'CMV (fonte: estoque)', valor:cmvAuto}];
+  const pessoal = agruparLimpo('pessoal');
+  const operacional = agruparLimpo('operacional');
+  const depreciacaoItens = agruparLimpo('depreciacao');
+  const financeiro = agruparLimpo('financeiro');
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(`DRE ${MESES_S[mes]} ${ano}`, { views:[{showGridLines:false}] });
+  ws.columns = [{width:50},{width:18},{width:12}];
+
+  const cDark='FF2C1204', cAccent='FF5C3D1E', cMuted='FF8C6D52', cSep='FFF0EAE1',
+        cTotal='FFFAF7F2', cResult='FFE9E1D4', cBorder='FFD9D0C3', cRed='FF922B1E';
+  const CUR = '#,##0.00;[Red]-#,##0.00';
+  const PCT = '0.0%';
+
+  let r = 1;
+  ws.mergeCells(`A${r}:C${r}`);
+  ws.getCell(`A${r}`).value = 'DRE — Fábrica';
+  ws.getCell(`A${r}`).font = { name:'Arial', size:18, bold:true, color:{argb:cDark} };
+  r++;
+  ws.mergeCells(`A${r}:C${r}`);
+  ws.getCell(`A${r}`).value = `Demonstrativo de Resultado do Exercício · ${MESES[mes]} de ${ano}`;
+  ws.getCell(`A${r}`).font = { name:'Arial', size:11, italic:true, color:{argb:cMuted} };
+  r += 2;
+
+  const headerRow = r;
+  ['Descrição','Valor (R$)','% Rec. Líq.'].forEach((h,i) => {
+    const cell = ws.getCell(r, i+1);
+    cell.value = h;
+    cell.font = { name:'Arial', size:10, bold:true, color:{argb:'FFFFFFFF'} };
+    cell.fill = { type:'pattern', pattern:'solid', fgColor:{argb:cDark} };
+    cell.alignment = { horizontal: i===0?'left':'right', vertical:'center' };
+  });
+  ws.getRow(r).height = 20;
+  r++;
+
+  const sep = (label) => {
+    ws.mergeCells(`A${r}:C${r}`);
+    const cell = ws.getCell(`A${r}`);
+    cell.value = label;
+    cell.font = { name:'Arial', size:10, bold:true, color:{argb:cAccent} };
+    cell.fill = { type:'pattern', pattern:'solid', fgColor:{argb:cSep} };
+    ws.getCell(`B${r}`).fill = cell.fill; ws.getCell(`C${r}`).fill = cell.fill;
+    ws.getRow(r).height = 18;
+    r++;
+  };
+  const line = (label, value, pctRefRow) => {
+    ws.getCell(`A${r}`).value = label;
+    ws.getCell(`A${r}`).font = { name:'Arial', size:10, color:{argb:cDark} };
+    const vc = ws.getCell(`B${r}`);
+    vc.value = value; vc.numFmt = CUR; vc.font = { name:'Arial', size:10, color:{argb:cDark} };
+    vc.alignment = { horizontal:'right' };
+    if(pctRefRow){
+      const pc = ws.getCell(`C${r}`);
+      pc.value = { formula: `B${r}/B${pctRefRow}` };
+      pc.numFmt = PCT; pc.font = { name:'Arial', size:9, color:{argb:cMuted} };
+      pc.alignment = { horizontal:'right' };
+    }
+    ['A','B','C'].forEach(col => ws.getCell(`${col}${r}`).border = { bottom:{style:'thin', color:{argb:cBorder}} });
+    const thisRow = r; r++;
+    return thisRow;
+  };
+  const subtotal = (label, formula, pctRefRow, big=false, fill=cTotal) => {
+    const f = { name:'Arial', size: big?13:10, bold:true, color:{argb:cDark} };
+    ws.getCell(`A${r}`).value = label; ws.getCell(`A${r}`).font = f;
+    const vc = ws.getCell(`B${r}`);
+    vc.value = { formula }; vc.numFmt = CUR; vc.font = f; vc.alignment = { horizontal:'right' };
+    if(pctRefRow){
+      const pc = ws.getCell(`C${r}`);
+      pc.value = { formula: `B${r}/B${pctRefRow}` };
+      pc.numFmt = PCT; pc.font = { name:'Arial', size:9, bold:true, color:{argb:cMuted} };
+      pc.alignment = { horizontal:'right' };
+    }
+    ['A','B','C'].forEach(col => {
+      const c = ws.getCell(`${col}${r}`);
+      c.fill = { type:'pattern', pattern:'solid', fgColor:{argb: big?cResult:fill} };
+      c.border = { top:{style:'thin', color:{argb:cDark}} };
+    });
+    ws.getRow(r).height = big?20:16;
+    const thisRow = r; r++;
+    return thisRow;
+  };
+
+  sep('RECEITAS');
+  const receitaRow = line('Receita Bruta de Vendas', rb);
+  const fiscalStart = r;
+  fiscal.forEach(d => line(`(-) ${d.label}`, -d.valor, receitaRow));
+  const fiscalEnd = r-1;
+  const rlRow = subtotal('(=) RECEITA LÍQUIDA', fiscal.length? `B${receitaRow}+SUM(B${fiscalStart}:B${fiscalEnd})` : `B${receitaRow}`);
+
+  sep('CUSTO DA MERCADORIA VENDIDA (CMV)');
+  const cmvStart = r;
+  cmvItensFinal.forEach(d => line(`(-) Matéria-prima — ${d.label.replace(/^MP\s*/,'')}`, -d.valor, rlRow));
+  const cmvEnd = r-1;
+  const lbRow = subtotal('(=) LUCRO BRUTO', `B${rlRow}+SUM(B${cmvStart}:B${cmvEnd})`, rlRow);
+
+  sep('DESPESAS OPERACIONAIS — PESSOAL');
+  const pesStart = r;
+  pessoal.forEach(d => line(`(-) ${d.label}`, -d.valor, rlRow));
+  const pesEnd = r-1;
+
+  sep('DESPESAS OPERACIONAIS — OPERACIONAL');
+  const opStart = r;
+  operacional.forEach(d => line(`(-) ${d.label}`, -d.valor, rlRow));
+  const opEnd = r-1;
+  const ebitdaRow = subtotal('(=) EBITDA', `B${lbRow}+SUM(B${pesStart}:B${pesEnd})+SUM(B${opStart}:B${opEnd})`, rlRow);
+
+  sep('DEPRECIAÇÃO E AMORTIZAÇÃO');
+  let resOpRow;
+  if(depreciacaoItens.length){
+    const depStart = r;
+    depreciacaoItens.forEach(d => line(`(-) ${d.label}`, -d.valor, rlRow));
+    const depEnd = r-1;
+    resOpRow = subtotal('(=) RESULTADO OPERACIONAL LÍQUIDO', `B${ebitdaRow}+SUM(B${depStart}:B${depEnd})`, rlRow);
+  } else {
+    ws.mergeCells(`A${r}:C${r}`);
+    ws.getCell(`A${r}`).value = 'Nenhuma depreciação lançada neste período';
+    ws.getCell(`A${r}`).font = { name:'Arial', size:8, italic:true, color:{argb:cMuted} };
+    r++;
+    resOpRow = subtotal('(=) RESULTADO OPERACIONAL LÍQUIDO', `B${ebitdaRow}`, rlRow);
+  }
+
+  sep('RESULTADO FINANCEIRO');
+  let llFormula;
+  if(financeiro.length){
+    const finStart = r;
+    financeiro.forEach(d => line(`(-) ${d.label}`, -d.valor, rlRow));
+    const finEnd = r-1;
+    llFormula = `B${resOpRow}+SUM(B${finStart}:B${finEnd})`;
+  } else {
+    ws.mergeCells(`A${r}:C${r}`);
+    ws.getCell(`A${r}`).value = 'Nenhuma despesa financeira lançada neste período';
+    ws.getCell(`A${r}`).font = { name:'Arial', size:8, italic:true, color:{argb:cMuted} };
+    r++;
+    llFormula = `B${resOpRow}`;
+  }
+  r++;
+  subtotal('(=) LUCRO LÍQUIDO DO PERÍODO', llFormula, rlRow, true);
+
+  r += 2;
+  const notas = [
+    'Notas:',
+    '• Receita Bruta: vendas com data de venda no período, excluindo notas Canceladas (fonte: sistema de Recebíveis).',
+    '• CMV: matéria-prima calculada por produto vendido (quantidade × custo unitário da Precificação), quando lançada manualmente; caso contrário, estimativa a partir do estoque.',
+    '• Depreciação: conforme regras cadastradas no sistema para o período.',
+    'Fonte: módulo DRE — Fábrica, Sistema Luna. Gerado automaticamente a partir dos lançamentos do período selecionado.',
+  ];
+  notas.forEach(n => {
+    ws.mergeCells(`A${r}:C${r}`);
+    const c = ws.getCell(`A${r}`);
+    c.value = n; c.font = { name:'Arial', size:8, italic:true, color:{argb:cMuted} };
+    c.alignment = { wrapText:true, vertical:'top' };
+    ws.getRow(r).height = n.startsWith('•')||n.startsWith('Fonte') ? 26 : 14;
+    r++;
+  });
+
+  ws.pageSetup = { orientation:'portrait', fitToPage:true, fitToWidth:1, fitToHeight:0,
+    margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0,footer:0} };
+
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type:'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `DRE_Fabrica_${MESES[mes].replace(/[^a-zA-Z]/g,'')}_${ano}.xlsx`;
+  a.click();
+  toast('Relatório Excel gerado!');
 }
 
 /* ════════════════════════════════════════════
